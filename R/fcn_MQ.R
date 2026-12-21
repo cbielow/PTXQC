@@ -326,3 +326,45 @@ fixCalibration = function(df_evd, df_idrate = NULL, tolerance_sd_PCoutOfCal = 2,
               recal_message_post = recal_message_post
               ))
 }
+
+
+#'
+#' Map intensity columns of proteinGroups.txt to Raw files.
+#'
+#' MaxQuant names the intensity columns in proteinGroups.txt by experiment, e.g. 'Intensity exp1' and 'LFQ intensity exp1'
+#' (which become 'intensity.exp1' and 'lfq.intensity.exp1' when read by MQDataReader).
+#' Using the experimental design from summary.txt (columns 'experiment' and 'fc.raw.file'), each column is linked to the
+#' Raw file of this experiment. This only works if the experiment consists of exactly one Raw file, i.e.
+#' fractionated experiments or label-specific columns (e.g. SILAC 'intensity.l.exp1') cannot be mapped.
+#' MaxQuant 1.4 and earlier do not report the experiment of a Raw file in summary.txt (only a separate row per experiment),
+#' thus no column can be mapped for these versions.
+#'
+#' @param pg_cols Column names of proteinGroups.txt (as read by MQDataReader)
+#' @param d_smy Data.frame of summary.txt (as read by MQDataReader), with columns 'experiment' and 'fc.raw.file'. Can be NULL.
+#' @return Named vector of fc.raw.file's (names are 'pg_cols'). Columns which cannot be mapped to exactly one Raw file are NA.
+#'
+#' @examples
+#'   d_smy = data.frame(experiment = c("e1", "e2", "frac", "frac"), fc.raw.file = c("f1", "f2", "f3", "f4"))
+#'   PTXQC:::mapPGColumnsToRawFiles(c("intensity.e1", "lfq.intensity.e2", "intensity.frac", "intensity.l.e1"), d_smy)
+#'   ## --> c(intensity.e1 = "f1", lfq.intensity.e2 = "f2", intensity.frac = NA, intensity.l.e1 = NA)
+#'
+mapPGColumnsToRawFiles = function(pg_cols, d_smy)
+{
+  out = stats::setNames(rep(NA_character_, length(pg_cols)), pg_cols)
+  if (is.null(d_smy) || !all(c("experiment", "fc.raw.file") %in% colnames(d_smy))) return(out)
+
+  experiment = as.character(d_smy$experiment)
+  ## only experiments with a single Raw file can be mapped
+  exp_count = table(experiment)
+  idx_single = which(!is.na(experiment) & experiment != "" & experiment %in% names(exp_count)[exp_count == 1])
+  if (length(idx_single) == 0) return(out)
+
+  for (prefix in c("Intensity", "LFQ intensity"))
+  {
+    ## mimic the column name mangling of read.delim() and MQDataReader::readMQ()
+    exp_cols = tolower(make.names(paste(prefix, experiment[idx_single])))
+    idx = match(pg_cols, exp_cols)
+    out[!is.na(idx)] = as.character(d_smy$fc.raw.file[idx_single[idx[!is.na(idx)]]])
+  }
+  return(out)
+}

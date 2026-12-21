@@ -1,7 +1,7 @@
 {
   "mzQC": {
     "version": "1.0.0",
-    "creationDate": "2023-04-11T15:33:24",
+    "creationDate": "2026-12-20T21:38:22Z",
     "contactName": "bielow",
     "runQualities": [
       {
@@ -21,13 +21,151 @@
             {
               "accession": "MS:1003162",
               "name": "PTX-QC",
-              "version": "1.0.15",
+              "version": "1.1.6",
               "uri": "https://github.com/cbielow/PTXQC/",
               "description": "\"Proteomics (PTX) - QualityControl (QC) software for QC report generation and visualization.\" [DOI:10.1021/acs.jproteome.5b00780, PMID:26653327, https://github.com/cbielow/PTXQC/]"
             }
           ]
         },
         "qualityMetrics": [
+          {
+            "accession": "MS:4000177",
+            "name": "contaminant protein abundance fraction",
+            "description": "\"The fraction of total protein abundance in a mass spectrometry run or a group of runs which can be attributed to a user-defined list of contaminant proteins (e.g. using the cRAP contaminant database).\" [PSI:MS]",
+            "value": 0.0022,
+            "unit": {
+              "accession": "UO:0000191",
+              "name": "fraction"
+            }
+          },
+          {
+            "accession": "MS:4000215",
+            "name": "missed cleavages fractions",
+            "description": "\"The fraction of identified peptides with corresponding number of missed cleavages after user-defined acceptance criteria are applied. The number of missed cleavages per peptide is given in the 'number of missed cleavages' column, the respective fraction of such peptides identified in the 'fraction' column. The highest 'missed cleavages' row is to be interpreted as that number of missed cleavages or higher.\" [PSI:MS]",
+            "value": {
+              "MS:1003044": [0, 1, 2],
+              "UO:0000191": [0.8987, 0.097, 0.0043]
+            }
+          },
+          {
+            "accession": "MS:4000103",
+            "name": "number of identified quantification data points",
+            "description": "\"The number of identified data points for quantification purposes within the run after user defined acceptance criteria are applied.  These data points may be for example XIC profiles, isotopic pattern areas, or reporter ions (see MS:1001805). The used type should be noted in the metadata or analysis methods section of the recording file for the respective run. In case of multiple acceptance criteria (FDR) available in proteomics, PSM-level FDR should be used for better comparability.\" [PSI:MS]",
+            "value": 7056,
+            "unit": {
+              "accession": "UO:0000189",
+              "name": "count unit"
+            }
+          },
+          {
+            "accession": "MS:4000208",
+            "name": "identified quantification data points charges fractions",
+            "description": "\"The fraction of all data points detected and identified for quantification purposes within the run for each specified charge state. The fractions [0,1] are given in the 'fraction' column, corresponding charges in the 'charge state' column. The highest charge state is to be interpreted as that charge state or higher.\" [PSI:MS]",
+            "value": {
+              "MS:1000041": [1, 2, 3, 4, 5],
+              "UO:0000191": [0.0004, 0.746, 0.2409, 0.0123, 0.0003]
+            }
+          },
+          {
+            "accession": "MS:4000060",
+            "name": "number of MS2 spectra",
+            "description": "\"The number of MS2 events in the run.\" [PSI:MS]",
+            "value": 17465,
+            "unit": {
+              "accession": "UO:0000189",
+              "name": "count unit"
+            }
+          },
+          {
+            "accession": "MS:4000153",
+            "name": "interquartile RT period for identified quantification data points",
+            "description": "\"The interquartile retention time period, in seconds, for all quantification data points after user-defined acceptance criteria are applied over the complete run. These data points may be for example XIC profiles, isotopic pattern areas, or reporter ions (see MS:1001805). The used type should be noted in the metadata or analysis methods section of the recording file for the respective run. In case of multiple acceptance criteria (FDR) available in proteomics, PSM-level FDR should be used for better comparability.\" [PSI:MS]",
+            "value": 1082.34,
+            "unit": {
+              "accession": "UO:0000010",
+              "name": "second"
+            }
+          },
+          {
+            "accession": "MS:4000154",
+            "name": "rate of the interquartile RT period for identified quantification data points",
+            "description": "\"The rate of identified quantification data points for the interquartile retention time period, in identified quantification data points per second. These data points may be for example XIC profiles, isotopic pattern areas, or reporter ions (see MS:1001805). The used type should be noted in the metadata or analysis methods section of the recording file for the respective run. In case of multiple acceptance criteria (FDR) available in proteomics, PSM-level FDR should be used for better comparability.\" [PSI:MS]",
+            "value": 3.2596,
+            "unit": {
+              "accession": "UO:0000106",
+              "name": "hertz"
+            }
+          },
+          {
+            "accession": "MS:4000136",
+            "name": "MS2 ion collection time quantiles",
+            "description": "\"From the distribution of ion injection times (MS:1000927) for MS2, the quantiles. I.e. a value triplet represents the quartiles Q1, Q2, Q3\" [PSI:MS]",
+            "value": [0.55, 1.25, 2.926],
+            "unit": {
+              "accession": "UO:0000028",
+              "name": "millisecond"
+            }
+          },
+          {
+            "accession": "MS:4000137",
+            "name": "MS2 ion collection time mean",
+            "description": "\"From the distribution of ion injection times (MS:1000927) for MS2, the mean\" [PSI:MS]",
+            "value": 3.4941,
+            "unit": {
+              "accession": "UO:0000028",
+              "name": "millisecond"
+            }
+          },
+          {
+            "accession": "MS:4000138",
+            "name": "MS2 ion collection time sigma",
+            "description": "\"From the distribution of ion injection times (MS:1000927) for MS2, the sigma value\" [PSI:MS]",
+            "value": 7.4076,
+            "unit": {
+              "accession": "UO:0000028",
+              "name": "millisecond"
+            }
+          },
+          {
+            "accession": "MS:4000178",
+            "name": "precursor ppm deviation mean",
+            "description": "\"The mean of the distribution of observed precursor mass accuracies (MS:4000072) [in ppm] of identified MS2 spectra after user-defined acceptance criteria (FDR) are applied\" [PSI:MS]",
+            "value": -0.207,
+            "unit": {
+              "accession": "UO:0000169",
+              "name": "parts per million"
+            }
+          },
+          {
+            "accession": "MS:4000179",
+            "name": "precursor ppm deviation sigma",
+            "description": "\"The standard deviation of the distribution of observed precursor mass accuracies (MS:4000072) [in ppm] of identified MS2 spectra after user-defined acceptance criteria (FDR) are applied\" [PSI:MS]",
+            "value": 0.6467,
+            "unit": {
+              "accession": "UO:0000169",
+              "name": "parts per million"
+            }
+          },
+          {
+            "accession": "MS:4000206",
+            "name": "precursor ppm deviation distribution",
+            "description": "\"The quantiles of the distribution of observed precursor mass accuracies (MS:4000072) [in ppm] of identified MS2 spectra after user-defined acceptance criteria (FDR) are applied. E.g. one value triplet represents the quartiles Q1, Q2, Q3.\" [PSI:MS]",
+            "value": [-0.5989, -0.2172, 0.1547],
+            "unit": {
+              "accession": "UO:0000169",
+              "name": "parts per million"
+            }
+          },
+          {
+            "accession": "MS:1003250",
+            "name": "count of identified peptidoforms",
+            "description": "\"The number of peptidoforms that pass the threshold to be considered identified with sufficient confidence.\" [PSI:PI]",
+            "value": 6170,
+            "unit": {
+              "accession": "UO:0000189",
+              "name": "count unit"
+            }
+          },
           {
             "accession": "MS:1002406",
             "name": "count of identified clusters",
@@ -53,13 +191,151 @@
             {
               "accession": "MS:1003162",
               "name": "PTX-QC",
-              "version": "1.0.15",
+              "version": "1.1.6",
               "uri": "https://github.com/cbielow/PTXQC/",
               "description": "\"Proteomics (PTX) - QualityControl (QC) software for QC report generation and visualization.\" [DOI:10.1021/acs.jproteome.5b00780, PMID:26653327, https://github.com/cbielow/PTXQC/]"
             }
           ]
         },
         "qualityMetrics": [
+          {
+            "accession": "MS:4000177",
+            "name": "contaminant protein abundance fraction",
+            "description": "\"The fraction of total protein abundance in a mass spectrometry run or a group of runs which can be attributed to a user-defined list of contaminant proteins (e.g. using the cRAP contaminant database).\" [PSI:MS]",
+            "value": 0.0018,
+            "unit": {
+              "accession": "UO:0000191",
+              "name": "fraction"
+            }
+          },
+          {
+            "accession": "MS:4000215",
+            "name": "missed cleavages fractions",
+            "description": "\"The fraction of identified peptides with corresponding number of missed cleavages after user-defined acceptance criteria are applied. The number of missed cleavages per peptide is given in the 'number of missed cleavages' column, the respective fraction of such peptides identified in the 'fraction' column. The highest 'missed cleavages' row is to be interpreted as that number of missed cleavages or higher.\" [PSI:MS]",
+            "value": {
+              "MS:1003044": [0, 1, 2],
+              "UO:0000191": [0.9137, 0.0863, 0]
+            }
+          },
+          {
+            "accession": "MS:4000103",
+            "name": "number of identified quantification data points",
+            "description": "\"The number of identified data points for quantification purposes within the run after user defined acceptance criteria are applied.  These data points may be for example XIC profiles, isotopic pattern areas, or reporter ions (see MS:1001805). The used type should be noted in the metadata or analysis methods section of the recording file for the respective run. In case of multiple acceptance criteria (FDR) available in proteomics, PSM-level FDR should be used for better comparability.\" [PSI:MS]",
+            "value": 7084,
+            "unit": {
+              "accession": "UO:0000189",
+              "name": "count unit"
+            }
+          },
+          {
+            "accession": "MS:4000208",
+            "name": "identified quantification data points charges fractions",
+            "description": "\"The fraction of all data points detected and identified for quantification purposes within the run for each specified charge state. The fractions [0,1] are given in the 'fraction' column, corresponding charges in the 'charge state' column. The highest charge state is to be interpreted as that charge state or higher.\" [PSI:MS]",
+            "value": {
+              "MS:1000041": [1, 2, 3, 4, 5],
+              "UO:0000191": [0.0004, 0.7473, 0.2388, 0.0133, 0.0001]
+            }
+          },
+          {
+            "accession": "MS:4000060",
+            "name": "number of MS2 spectra",
+            "description": "\"The number of MS2 events in the run.\" [PSI:MS]",
+            "value": 17648,
+            "unit": {
+              "accession": "UO:0000189",
+              "name": "count unit"
+            }
+          },
+          {
+            "accession": "MS:4000153",
+            "name": "interquartile RT period for identified quantification data points",
+            "description": "\"The interquartile retention time period, in seconds, for all quantification data points after user-defined acceptance criteria are applied over the complete run. These data points may be for example XIC profiles, isotopic pattern areas, or reporter ions (see MS:1001805). The used type should be noted in the metadata or analysis methods section of the recording file for the respective run. In case of multiple acceptance criteria (FDR) available in proteomics, PSM-level FDR should be used for better comparability.\" [PSI:MS]",
+            "value": 1098.795,
+            "unit": {
+              "accession": "UO:0000010",
+              "name": "second"
+            }
+          },
+          {
+            "accession": "MS:4000154",
+            "name": "rate of the interquartile RT period for identified quantification data points",
+            "description": "\"The rate of identified quantification data points for the interquartile retention time period, in identified quantification data points per second. These data points may be for example XIC profiles, isotopic pattern areas, or reporter ions (see MS:1001805). The used type should be noted in the metadata or analysis methods section of the recording file for the respective run. In case of multiple acceptance criteria (FDR) available in proteomics, PSM-level FDR should be used for better comparability.\" [PSI:MS]",
+            "value": 3.2235,
+            "unit": {
+              "accession": "UO:0000106",
+              "name": "hertz"
+            }
+          },
+          {
+            "accession": "MS:4000136",
+            "name": "MS2 ion collection time quantiles",
+            "description": "\"From the distribution of ion injection times (MS:1000927) for MS2, the quantiles. I.e. a value triplet represents the quartiles Q1, Q2, Q3\" [PSI:MS]",
+            "value": [0.523, 1.142, 2.655],
+            "unit": {
+              "accession": "UO:0000028",
+              "name": "millisecond"
+            }
+          },
+          {
+            "accession": "MS:4000137",
+            "name": "MS2 ion collection time mean",
+            "description": "\"From the distribution of ion injection times (MS:1000927) for MS2, the mean\" [PSI:MS]",
+            "value": 3.2104,
+            "unit": {
+              "accession": "UO:0000028",
+              "name": "millisecond"
+            }
+          },
+          {
+            "accession": "MS:4000138",
+            "name": "MS2 ion collection time sigma",
+            "description": "\"From the distribution of ion injection times (MS:1000927) for MS2, the sigma value\" [PSI:MS]",
+            "value": 7.1372,
+            "unit": {
+              "accession": "UO:0000028",
+              "name": "millisecond"
+            }
+          },
+          {
+            "accession": "MS:4000178",
+            "name": "precursor ppm deviation mean",
+            "description": "\"The mean of the distribution of observed precursor mass accuracies (MS:4000072) [in ppm] of identified MS2 spectra after user-defined acceptance criteria (FDR) are applied\" [PSI:MS]",
+            "value": -0.2177,
+            "unit": {
+              "accession": "UO:0000169",
+              "name": "parts per million"
+            }
+          },
+          {
+            "accession": "MS:4000179",
+            "name": "precursor ppm deviation sigma",
+            "description": "\"The standard deviation of the distribution of observed precursor mass accuracies (MS:4000072) [in ppm] of identified MS2 spectra after user-defined acceptance criteria (FDR) are applied\" [PSI:MS]",
+            "value": 0.6948,
+            "unit": {
+              "accession": "UO:0000169",
+              "name": "parts per million"
+            }
+          },
+          {
+            "accession": "MS:4000206",
+            "name": "precursor ppm deviation distribution",
+            "description": "\"The quantiles of the distribution of observed precursor mass accuracies (MS:4000072) [in ppm] of identified MS2 spectra after user-defined acceptance criteria (FDR) are applied. E.g. one value triplet represents the quartiles Q1, Q2, Q3.\" [PSI:MS]",
+            "value": [-0.5925, -0.2137, 0.1613],
+            "unit": {
+              "accession": "UO:0000169",
+              "name": "parts per million"
+            }
+          },
+          {
+            "accession": "MS:1003250",
+            "name": "count of identified peptidoforms",
+            "description": "\"The number of peptidoforms that pass the threshold to be considered identified with sufficient confidence.\" [PSI:PI]",
+            "value": 6173,
+            "unit": {
+              "accession": "UO:0000189",
+              "name": "count unit"
+            }
+          },
           {
             "accession": "MS:1002406",
             "name": "count of identified clusters",
@@ -72,8 +348,13 @@
     "controlledVocabularies": [
       {
         "name": "Proteomics Standards Initiative Mass Spectrometry Ontology",
-        "uri": "https://github.com/HUPO-PSI/psi-ms-CV/releases/download/v4.1.95/psi-ms.obo",
-        "version": "4.1.95"
+        "uri": "https://github.com/HUPO-PSI/psi-ms-CV/releases/download/v4.2.24/psi-ms.obo",
+        "version": "4.2.24"
+      },
+      {
+        "name": "Unit Ontology",
+        "uri": "https://raw.githubusercontent.com/bio-ontology-research-group/unit-ontology/v2023-05-23/unit-ontology.obo",
+        "version": "v2023-05-23"
       }
     ]
   }

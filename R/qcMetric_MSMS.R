@@ -107,7 +107,28 @@ Heatmap score [MSMS: MS<sup>2</sup> Cal (Analyzer)]: rewards centeredness around
       }
       qcScore_all = Reduce(function(x,y) merge(x,y,all=TRUE), qcScore)
 
-      return(list(plots = lpl, qcScores = qcScore_all))
+      ##
+      ## mzQC: fragment mass errors [ppm] of all target PSMs (not just the random subset used for plotting, to make results reproducible)
+      ##       Mass analyzers reporting in Dalton (e.g. ITMS) are ignored. Multiple ppm analyzers per Raw file are pooled.
+      ##
+      ms2_ppm = plyr::ddply(df_msms[!df_msms$reverse, ], "fc.raw.file", function(x) {
+        err = unlist(lapply(split(x, x$mass.analyzer), function(x_ma) {
+          fe = getFragmentErrors(x_ma)
+          if (is.null(fe) || fe$unit[1] != "[ppm]") return(NULL)
+          return(fe$msErr)
+        }))
+        err = err[is.finite(err)]
+        if (length(err) == 0) return(NULL)
+        return(data.frame(median = median(err), mean = mean(err), sd = sd(err)))
+      })
+      mzqc = list()
+      if (nrow(ms2_ppm) > 0) {
+        mzqc = c(toMzQCList("MS:4000026", ms2_ppm$fc.raw.file, ms2_ppm$median), # fragment ppm deviation median
+                 toMzQCList("MS:4000027", ms2_ppm$fc.raw.file, ms2_ppm$mean),   # fragment ppm deviation mean
+                 toMzQCList("MS:4000028", ms2_ppm$fc.raw.file, ms2_ppm$sd))     # fragment ppm deviation sigma
+      }
+
+      return(list(plots = lpl, qcScores = qcScore_all, mzQC = mzqc))
     },
     qcCat = "MS",
     qcName = "MSMS:~MS^2~Cal~(%s)",
@@ -147,12 +168,13 @@ current study. ",
     workerFcn = function(.self, df_any, df_evd = NULL)
     {
       ## metric already ran... return result we have
-      if (length(.self$plots) != 0 ) return(list(plots = .self$plots, qcScores = .self$qcScores))
+      if (length(.self$plots) != 0 ) return(list(plots = .self$plots, qcScores = .self$qcScores, mzQC = .self$mzQC))
       ## completeness check
       if (!checkInput(c("fc.raw.file", "sequence", "missed.cleavages"), df_any)) return()
       if (!is.null(df_evd) && !checkInput(c("contaminant", "id"), df_evd)) {df_evd = NULL}
 
       max_mc = max(-Inf, df_any$missed.cleavages, na.rm = TRUE) ## will be -Inf iff enzyme was not specified and columns is 100% NA
+      mzqc = list()
       if (!is.infinite(max_mc))
       { ## MC's require an enzyme to be set
         ## remove contaminants
@@ -188,6 +210,13 @@ current study. ",
         qc_score = data.frame(fc.raw.file = st_bin$fc.raw.file, valMC = st_bin[, "0"])
         qc_score$valMCVar = qualMedianDist(qc_score$valMC)
 
+        ## mzQC: fraction of PSMs for each number of missed cleavages
+        mc_fractions = lapply(seq_len(nrow(st_bin)), function(row) {
+          list("MS:1003044" = 0:max_mc, ## number of missed cleavages
+               "UO:0000191" = as.numeric(st_bin[row, as.character(0:max_mc)])) ## fraction
+        })
+        mzqc = toMzQCList("MS:4000215", st_bin$fc.raw.file, mc_fractions) # missed cleavages fractions
+
       } else {
         lpl = list(ggText("MSMS: Missed cleavages per Raw file",
                           "No enzyme was specified.\nDigestion efficiency cannot be scored."))
@@ -199,7 +228,7 @@ current study. ",
       colnames(qc_score)[colnames(qc_score) == "valMC"] = sprintf(.self$qcName, "")
       colnames(qc_score)[colnames(qc_score) == "valMCVar"] = sprintf(.self$qcName, "~Var")
 
-      return(list(plots = lpl, qcScores = qc_score))
+      return(list(plots = lpl, qcScores = qc_score, mzQC = mzqc))
     },
     qcCat = "Prep",
     qcName = "MSMS:~Missed~Cleavages%s",

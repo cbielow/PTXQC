@@ -216,12 +216,21 @@ Raw file names, but instead must rely on automatic shortening of group names.
 
 Heatmap score: none (since data source proteinGroups.txt is not related 1:1 to Raw files)
 ",
-    workerFcn=function(.self, df_pg, lst_cols, MAP_pg_groups)
+    workerFcn=function(.self, df_pg, lst_cols, MAP_pg_groups, raw_file_mapping = NULL, MAP_pg_raw = NULL)
     {
+      ## raw_file_mapping: as obtained from FilenameMapper$raw_file_mapping (optional; required for mzQC)
+      ## MAP_pg_raw: a named vector (names = PG columns) of fc.raw.files, see mapPGColumnsToRawFiles() (optional; required for mzQC)
+
       ## completeness check
       if (!checkInput(c(unlist(lst_cols), "contaminant"),df_pg)) return()
-      
+
+      ## mzQC CV terms for PCA results
+      cv_pca = c(raw.intensity = "MS:4000090", ## principal component analysis of MaxQuant's protein group raw intensities
+                 lfq.intensity = "MS:4000091") ## principal component analysis of MaxQuant's protein group lfq intensities
+      cv_pcs = c("MS:4000081", "MS:4000082", "MS:4000083", "MS:4000084", "MS:4000085") ## first to fifth principal component
+
       lpl = list()
+      mzqc = list()
       for (cond in names(lst_cols))
       {
         #cond = names(lst_cols)[3]
@@ -235,14 +244,28 @@ Heatmap score: none (since data source proteinGroups.txt is not related 1:1 to R
         ## remove constant/zero columns (== dimensions == proteins)
         data = data[, colSums(data, na.rm = TRUE) > 0, drop = FALSE]
         rownames(data) = MAP_pg_groups$short[match(rownames(data), MAP_pg_groups$long)]
-        pl = try(getPCA(data = data,
-                        gg_layer = ggtitle(paste0("PG: PCA of '", sub(".", " ", cond, fixed = TRUE), "'"), "(excludes contaminants)")
-                       )[["plots"]])
-        #print(pl)
-        if (!inherits(pl, "try-error")) lpl = append(lpl, pl);
+        res = try(getPCA(data = data,
+                         gg_layer = ggtitle(paste0("PG: PCA of '", sub(".", " ", cond, fixed = TRUE), "'"), "(excludes contaminants)")
+                        ))
+        if (inherits(res, "try-error")) next
+        lpl = append(lpl, res[["plots"]])
+
+        ## mzQC (a setQuality, since it requires all runs):
+        ## ... only possible if each PCA point (=PG column) corresponds to exactly one Raw file, which is then referenced by its inputFile name
+        if (!(cond %in% names(cv_pca)) || is.null(MAP_pg_raw) || is.null(raw_file_mapping)) next
+        fc_raws = unname(MAP_pg_raw[lst_cols[[cond]]])
+        if (any(is.na(fc_raws)) || anyDuplicated(fc_raws)) {
+          message("Info: PCA of '", cond, "' is not exported to mzQC, since its columns cannot be mapped 1:1 to Raw files. ",
+                  "This requires the experiment of each Raw file in summary.txt (MaxQuant 1.5 or later), one Raw file per experiment, and no label channels (e.g. SILAC).")
+          next
+        }
+        pcs = res[["PCA"]]$x ## rows are in the same order as lst_cols[[cond]]
+        pca_table = list("MS:4000086" = sapply(fc_raws, function(f) getInputFileTemplate(f, raw_file_mapping)$inputFile$name)) ## mzQC input reference
+        for (i in seq_len(min(length(cv_pcs), ncol(pcs)))) pca_table[[cv_pcs[i]]] = pcs[, i]
+        mzqc = c(mzqc, toMzQCList(cv_pca[[cond]], paste(fc_raws, collapse = ";"), list(pca_table)))
       }
-      
-      return(list(plots = lpl))
+
+      return(list(plots = lpl, mzQC = mzqc))
     }, 
     qcCat = "General", 
     qcName = "PG:~Principal~Component", 

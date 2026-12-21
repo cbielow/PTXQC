@@ -19,7 +19,7 @@ and can produce plots and mzQC values (at runtime, when data is provided) using 
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">PTXQC</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.1.6</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.1.7</span>
       </span>
     </div>
 
@@ -50,6 +50,9 @@ and can produce plots and mzQC values (at runtime, when data is provided) using 
     </li>
     <li>
       <a href="../articles/PTXQC-ListOfMetrics.html">List of Metrics</a>
+    </li>
+    <li>
+      <a href="../articles/PTXQC-mzQC.html">mzQC Export of Metrics</a>
     </li>
   </ul></li>
       </ul><ul class="nav navbar-nav navbar-right"><li>
@@ -110,7 +113,8 @@ where 'plots' is required; all others are optional.</p>
 
 
 <dt><code>mzQC</code></dt>
-<dd><p>An named list of mzQC MzQCqualityMetric's (named by their fc.raw.file for runQuality or concatenated fc.raw.files for setQualities (e.g. "file 1;file4")) (valid after setData() was called)</p></dd>
+<dd><p>An named list of mzQC MzQCqualityMetric's (named by their fc.raw.file for runQuality or concatenated fc.raw.files for setQualities (e.g. "file 1;file4")) (valid after setData() was called).
+Names can occur multiple times, if a metric reports more than one CV term per Raw file (see toMzQCList()).</p></dd>
 
 
 <dt><code>qcCat</code></dt>
@@ -176,11 +180,11 @@ where 'plots' is required; all others are optional.</p>
 <span class="r-in"><span><span class="co">## test some output</span></span></span>
 <span class="r-in"><span><span class="va">a</span><span class="op">$</span><span class="fu">setData</span><span class="op">(</span><span class="va">dd</span>, <span class="st">"my title"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Starting to work on MS/MS Peak shape ...</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Downloading obo from 'https://github.com/HUPO-PSI/psi-ms-CV/releases/download/v4.1.258/psi-ms.obo' ...</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Downloading obo from 'https://github.com/HUPO-PSI/psi-ms-CV/releases/download/v4.2.24/psi-ms.obo' ...</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Memory [MB] prior|after|max(diff) : 140.6 | 150.1 | 280.7 (140)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Memory [MB] prior|after|max(diff) : 144.4 | 155.8 | 281.3 (137)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Duration: 2 s</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Duration: 4 s</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ... MS/MS Peak shape  done</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> NULL</span>

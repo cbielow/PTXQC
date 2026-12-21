@@ -52,17 +52,17 @@ getMetaFilenames = function(mqpar_file, txt_folder)
 
 
 #'
-#' Get an mzQC runQuality without actual metrics, but with full metadata
-#' 
+#' Get the mzQC inputFile (and a label) for a Raw file, using the full filenames from the mqpar.xml (if available)
+#'
 #' @param fc.raw.file For which run
 #' @param raw_file_mapping A data.frame with cols 'from', 'to' and maybe 'best.effort' (if shorting was unsuccessful), as e.g. obtained by a FilenameMapper$raw_file_mapping
-#' @return An MzQCrunQuality object
-#' 
+#' @return A list with elements 'label' (the full Raw file name without path/suffix) and 'inputFile' (an MzQCinputFile object)
+#'
 #' @import rmzqc
 #'
-getRunQualityTemplate = function(fc.raw.file, raw_file_mapping)
+getInputFileTemplate = function(fc.raw.file, raw_file_mapping)
 {
-  
+
   idx = which(raw_file_mapping$to == fc.raw.file)
   if (length(idx) != 1) stop("fc.raw.file '", fc.raw.file, "' is not (or not unique) in mapping table.")
   
@@ -85,20 +85,178 @@ getRunQualityTemplate = function(fc.raw.file, raw_file_mapping)
   if (!startsWith(location, "file:///")) location = paste0("file:///", location);
   location = gsub("\\", "/", location, fixed = TRUE)
   file_format = rmzqc::getCVTemplate(accession = accession)
-  ptxqc_software = rmzqc::toAnalysisSoftware(id = "MS:1003162", version = as.character(utils::packageVersion("PTXQC")))
-  
-  out = rmzqc::MzQCrunQuality$new(rmzqc::MzQCmetadata$new(raw_file,  ## label
-                                                          list(rmzqc::MzQCinputFile$new(filename, location, file_format)),
-                                                          list(ptxqc_software)),
+
+  return(list(label = raw_file,
+              inputFile = rmzqc::MzQCinputFile$new(filename, location, file_format)))
+}
+
+#'
+#' Get the mzQC analysisSoftware entry for PTXQC
+#'
+#' @return An MzQCanalysisSoftware object
+#'
+getPTXQCSoftware = function()
+{
+  return(rmzqc::toAnalysisSoftware(id = "MS:1003162", version = as.character(utils::packageVersion("PTXQC"))))
+}
+
+#'
+#' Get the mzQC controlledVocabulary entry for the Unit Ontology (UO)
+#'
+#' UO terms are used for units of quality metrics and as columns of table metrics.
+#' The URI and version are identical to the examples of the mzQC specification.
+#'
+#' @return An MzQCcontrolledVocabulary object
+#'
+getUnitOntologyInfo = function()
+{
+  return(rmzqc::MzQCcontrolledVocabulary$new(name = "Unit Ontology",
+                                             uri = "https://raw.githubusercontent.com/bio-ontology-research-group/unit-ontology/v2023-05-23/unit-ontology.obo",
+                                             version = "v2023-05-23"))
+}
+
+#'
+#' Get an mzQC cvParameter for a unit, e.g. 'UO:0000169' (parts per million)
+#'
+#' Note: we do not use rmzqc::getCVTemplate(), since UO terms occur twice in its CV dictionary (yielding two names).
+#'
+#' @param accession The accession of a unit (usually from the UO, but some are from the PSI-MS CV, e.g. 'MS:1000040' (m/z))
+#' @return An MzQCcvParameter object, or NULL if the accession is unknown
+#'
+getUnitTemplate = function(accession)
+{
+  cv = rmzqc::getCVSingleton()$getCV()
+  name = unique(as.character(cv$name[cv$id == accession]))
+  if (length(name) == 0) {
+    warning("The unit '", accession, "' is unknown in the current CV. Omitting unit.", immediate. = TRUE)
+    return(NULL)
+  }
+  return(rmzqc::MzQCcvParameter$new(accession = accession, name = name[1]))
+}
+
+#'
+#' Get an mzQC runQuality without actual metrics, but with full metadata
+#'
+#' @param fc.raw.file For which run
+#' @param raw_file_mapping A data.frame with cols 'from', 'to' and maybe 'best.effort' (if shorting was unsuccessful), as e.g. obtained by a FilenameMapper$raw_file_mapping
+#' @return An MzQCrunQuality object
+#'
+#' @import rmzqc
+#'
+getRunQualityTemplate = function(fc.raw.file, raw_file_mapping)
+{
+  input = getInputFileTemplate(fc.raw.file, raw_file_mapping)
+  out = rmzqc::MzQCrunQuality$new(rmzqc::MzQCmetadata$new(input$label,
+                                                          list(input$inputFile),
+                                                          list(getPTXQCSoftware())),
                                   list())
-  
+  return(out)
+}
+
+#'
+#' Get an mzQC setQuality (for a set of runs) without actual metrics, but with full metadata
+#'
+#' The label of the set is the concatenation of the full Raw file names (separated by ';').
+#'
+#' @param fc.raw.files Vector of runs which form the set
+#' @param raw_file_mapping A data.frame with cols 'from', 'to' and maybe 'best.effort' (if shorting was unsuccessful), as e.g. obtained by a FilenameMapper$raw_file_mapping
+#' @return An MzQCsetQuality object
+#'
+#' @import rmzqc
+#'
+getSetQualityTemplate = function(fc.raw.files, raw_file_mapping)
+{
+  inputs = lapply(fc.raw.files, getInputFileTemplate, raw_file_mapping = raw_file_mapping)
+  label = paste(sapply(inputs, function(x) x$label), collapse = ";")
+  out = rmzqc::MzQCsetQuality$new(rmzqc::MzQCmetadata$new(label,
+                                                          lapply(inputs, function(x) x$inputFile),
+                                                          list(getPTXQCSoftware())),
+                                  list())
+  return(out)
+}
+
+#'
+#' Create mzQC quality metrics for a single CV term, e.g. one value for each Raw file.
+#'
+#' Convenience function for the workerFcn() of qcMetrics, which can directly assign the result to its 'mzQC' member
+#' (or concatenate the results of multiple calls using c()).
+#'
+#' Entries whose value is NULL, NA, NaN or infinite are skipped, since they cannot be represented in mzQC.
+#' n-tuples and table columns are always written as JSON arrays (even if they have only a single element).
+#'
+#' The unit of the metric is taken from the CV (relationship 'has_units'), if the CV defines exactly one unit.
+#' If the CV lists alternative units (e.g. second or minute), you need to pass the unit explicitly.
+#'
+#' @param accession The accession of a QC metric in the PSI-MS CV, e.g. 'MS:4000059'
+#' @param qc_names Name of each entry: an fc.raw.file (for a runQuality) or a concatenation of fc.raw.files using ';' (for a setQuality)
+#' @param values The values, one for each entry in 'qc_names'. Either a vector (for single values),
+#'               or a list (for single values, n-tuples, or tables). A table is a named list of equally long vectors (one for each column),
+#'               where names are the CV accessions of the columns, e.g. \code{list("MS:1000041" = 1:3, "UO:0000191" = c(0.2, 0.7, 0.1))}.
+#' @param unit Accession of the unit, e.g. 'UO:0000010' (second). Use NULL (default) to take the unit from the CV, or NA for no unit.
+#' @return A named list of MzQCqualityMetric objects (names can be duplicated, if 'qc_names' contains duplicates)
+#'
+#' @examples
+#'   ## number of MS2 spectra for two Raw files
+#'   PTXQC:::toMzQCList("MS:4000060", c("file A", "file B"), c(15012, 14998))
+#'   ## missed cleavages fractions (a table) for one Raw file
+#'   PTXQC:::toMzQCList("MS:4000215", "file A", list(list("MS:1003044" = 0:2, "UO:0000191" = c(0.8, 0.15, 0.05))))
+#'
+#' @import rmzqc
+#'
+toMzQCList = function(accession, qc_names, values, unit = NULL)
+{
+  if (length(qc_names) != length(values)) stop("toMzQCList(): 'qc_names' and 'values' must have the same length")
+
+  is_valid = function(v) {
+    if (is.null(v) || length(v) == 0) return(FALSE)
+    if (is.list(v)) return(all(vapply(v, is_valid, logical(1))))
+    if (is.numeric(v)) return(all(is.finite(v)))
+    return(!any(is.na(v)))
+  }
+
+  ## the CV might be outdated (e.g. if rmzqc could not download the latest version and uses its internal copy)
+  cv_entry = suppressWarnings(rmzqc::getCVSingleton()$byID(accession))
+  if (is.null(cv_entry)) {
+    warning("The CV term '", accession, "' is unknown in the current PSI-MS CV (possibly outdated). Skipping its export to mzQC.", immediate. = TRUE)
+    return(list())
+  }
+  cv_entry = cv_entry[1, , drop = FALSE]
+  ## n-tuples and tables must be JSON arrays, even if they have only one element
+  is_tuple = isTRUE(grepl("MS:4000004", cv_entry$is_a, fixed = TRUE)) ## n-tuple
+
+  ## unit: from the CV (only if unambiguous)
+  if (is.null(unit)) {
+    cv_units = trimws(unlist(strsplit(as.character(cv_entry$has_units), ";", fixed = TRUE)))
+    cv_units = cv_units[!is.na(cv_units) & nchar(cv_units) > 0]
+    if (length(cv_units) == 1) unit = cv_units
+  }
+  unit_param = NULL
+  if (length(unit) == 1 && !is.na(unit)) unit_param = getUnitTemplate(unit)
+
+  out = lapply(seq_along(qc_names), function(i) {
+    v = values[[i]]
+    if (!is_valid(v)) return(NULL)
+    if (is.list(v)) v = lapply(v, function(col) I(unname(col)))
+    else if (is_tuple) v = I(unname(v))
+    else v = unname(v)
+    m = rmzqc::getQualityMetricTemplate(accession)
+    m$value = v
+    if (!is.null(unit_param)) m$unit = unit_param$clone() ## a single object (as in the mzQC spec examples; rmzqc::readMZQC() requires this)
+    return(m)
+  })
+  names(out) = as.character(qc_names) ## fc.raw.file might be a factor
+  ## remove invalid entries
+  out = out[!vapply(out, is.null, logical(1))]
   return(out)
 }
 
 #'
 #' Collects all 'mzQC' members from each entry in lst_qcMetrics and stores them in an overall mzQC object, which can be written to disk (see writeMZQC()) or augmented otherwise
 #'
-#' @param lst_qcMetrics A list of qcMetric objects which have their mzQC member populated with "MzQCrunQuality" and/or "MzQCsetQuality" objects
+#' Metrics named by an fc.raw.file are added to the runQuality of this Raw file. Metrics named by a concatenation of fc.raw.files
+#' (using ';') are added to the setQuality of these Raw files (all metrics with the same name end up in the same setQuality).
+#'
+#' @param lst_qcMetrics A list of qcMetric objects which have their mzQC member populated with "MzQCqualityMetric" objects (see qcMetric)
 #' @param raw_file_mapping A data.frame with cols 'from', to' and maybe 'best.effort' (if shorting was unsuccessful), as e.g. obtained by a FilenameMapper$raw_file_mapping
 #' @return An MzQCmzQC object (root object of an mzQC document)
 #' 
@@ -113,7 +271,7 @@ assembleMZQC = function(lst_qcMetrics, raw_file_mapping)
                             description = NA_character_,
                             runQualities = list(),
                             setQualities = list(), 
-                            controlledVocabularies = list(rmzqc::getCVInfo()))
+                            controlledVocabularies = list(rmzqc::getCVInfo(), getUnitOntologyInfo()))
 
   run_qualities = list()
   set_qualities = list()
@@ -127,8 +285,10 @@ assembleMZQC = function(lst_qcMetrics, raw_file_mapping)
     if (any(is.null(names(mzqc_data)))) stop("mzQC member of metric '", metric$qcName, "' is a list, but has no names (must be fc.raw.file names or a concatenation of those)")
     
     ## either an fc.raw.file or a concatenation of them
-    for (name in names(mzqc_data))
+    ## (iterate by index, since names can be duplicated if a metric reports multiple CV terms for the same Raw file)
+    for (idx in seq_along(mzqc_data))
     {
+      name = names(mzqc_data)[idx]
       if (name %in% raw_file_mapping$to)
       { ##
         ## runQuality
@@ -137,15 +297,21 @@ assembleMZQC = function(lst_qcMetrics, raw_file_mapping)
         if (is.null(rc)) rc = getRunQualityTemplate(name, raw_file_mapping)
         ## append ...
         l = 1 + length(rc$qualityMetrics)
-        rc$qualityMetrics[[l]] = mzqc_data[[name]]
+        rc$qualityMetrics[[l]] = mzqc_data[[idx]]
         ## write back
         run_qualities[[name]] = rc
       } else {
-        if (!grepl(";", name, fixed=TRUE)) stop("mzQC metric data must be an fc.raw.file or a contatenation of those using ';'. No ';' found!")
+        if (!grepl(";", name, fixed=TRUE)) stop("mzQC metric data must be an fc.raw.file or a contatenation of those using ';'. No ';' found in '", name, "'!")
         ##
         ## setQuality
-        ## 
-        stop("setQuality not implemented yet")
+        ##
+        sc = set_qualities[[name]];
+        if (is.null(sc)) sc = getSetQualityTemplate(strsplit(name, ";", fixed = TRUE)[[1]], raw_file_mapping)
+        ## append ...
+        l = 1 + length(sc$qualityMetrics)
+        sc$qualityMetrics[[l]] = mzqc_data[[idx]]
+        ## write back
+        set_qualities[[name]] = sc
       }
     }
     

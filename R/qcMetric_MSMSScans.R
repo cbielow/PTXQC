@@ -179,11 +179,17 @@ Heatmap score [MS<sup>2</sup> Scans: Ion Inj Time]: Linear score as fraction of 
                               list(belowThresh_IIT = sum(ion.injection.time < threshold_iit, na.rm = TRUE) / .N),
                               by = "fc.raw.file"]
       
-      qc_IIT = plyr::ddply(DFmIIT_belowThresh, "fc.raw.file", 
+      qc_IIT = plyr::ddply(DFmIIT_belowThresh, "fc.raw.file",
                      function(x) data.frame(val = qualLinThresh(x$belowThresh_IIT, t = 1)))
       colnames(qc_IIT)[colnames(qc_IIT) == "val"] = .self$qcName
-      
-      return(list(plots = lpl, qcScores = qc_IIT))
+
+      ## mzQC: distribution of MS2 ion injection times [ms]
+      iit_by_raw = lapply(split(dd$ion.injection.time, as.character(dd$fc.raw.file)), function(x) x[is.finite(x)])
+      mzqc = c(toMzQCList("MS:4000136", names(iit_by_raw), lapply(iit_by_raw, quantile, probs = c(0.25, 0.5, 0.75))), # MS2 ion collection time quantiles
+               toMzQCList("MS:4000137", names(iit_by_raw), lapply(iit_by_raw, mean)), # MS2 ion collection time mean
+               toMzQCList("MS:4000138", names(iit_by_raw), lapply(iit_by_raw, sd)))   # MS2 ion collection time sigma
+
+      return(list(plots = lpl, qcScores = qc_IIT, mzQC = mzqc))
     }, 
     qcCat = "MS", 
     qcName = "MS^2*Scans:~Ion~Inj~Time", 
@@ -260,8 +266,12 @@ Heatmap score [MS<sup>2</sup> Scans: TopN high]: rewards if TopN was reached on 
       maxTopN = max(dfc.ratio$scan.event.number)
       qc_TopN = plyr::ddply(dfc.ratio, "fc.raw.file", function(x) data.frame(val = qualHighest(x$n, maxTopN)))
       colnames(qc_TopN)[colnames(qc_TopN) == "val"] = .self$qcName
-      
-      return(list(plots = lpl, qcScores = qc_TopN))
+
+      ## mzQC: total number of MS2 scans (= sum over all scan events)
+      ms2_count = table(as.character(scan.events$fc.raw.file))
+      mzqc = toMzQCList("MS:4000060", names(ms2_count), as.integer(ms2_count)) # number of MS2 spectra
+
+      return(list(plots = lpl, qcScores = qc_TopN, mzQC = mzqc))
     }, 
     qcCat = "MS", 
     qcName = "MS^2*Scans:~TopN~high", 

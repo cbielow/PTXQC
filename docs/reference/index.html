@@ -17,7 +17,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">PTXQC</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.1.6</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.1.7</span>
       </span>
     </div>
 
@@ -48,6 +48,9 @@
     </li>
     <li>
       <a href="../articles/PTXQC-ListOfMetrics.html">List of Metrics</a>
+    </li>
+    <li>
+      <a href="../articles/PTXQC-mzQC.html">mzQC Export of Metrics</a>
     </li>
   </ul></li>
       </ul><ul class="nav navbar-nav navbar-right"><li>
@@ -181,6 +184,10 @@
         </td>
         <td><p>Create an HTML table with an extra header row</p></td>
       </tr><tr><td>
+          <p><code><a href="getInputFileTemplate.html">getInputFileTemplate()</a></code> </p>
+        </td>
+        <td><p>Get the mzQC inputFile (and a label) for a Raw file, using the full filenames from the mqpar.xml (if available)</p></td>
+      </tr><tr><td>
           <p><code><a href="getMaxima.html">getMaxima()</a></code> </p>
         </td>
         <td><p>Find the local maxima in a vector of numbers.</p></td>
@@ -213,6 +220,10 @@
         </td>
         <td><p>Extract the number of protein groups observed per Raw file from an evidence table.</p></td>
       </tr><tr><td>
+          <p><code><a href="getPTXQCSoftware.html">getPTXQCSoftware()</a></code> </p>
+        </td>
+        <td><p>Get the mzQC analysisSoftware entry for PTXQC</p></td>
+      </tr><tr><td>
           <p><code><a href="getQCHeatMap.html">getQCHeatMap()</a></code> </p>
         </td>
         <td><p>Generate a Heatmap from a list of QC measurements.</p></td>
@@ -224,6 +235,18 @@
           <p><code><a href="getRunQualityTemplate.html">getRunQualityTemplate()</a></code> </p>
         </td>
         <td><p>Get an mzQC runQuality without actual metrics, but with full metadata</p></td>
+      </tr><tr><td>
+          <p><code><a href="getSetQualityTemplate.html">getSetQualityTemplate()</a></code> </p>
+        </td>
+        <td><p>Get an mzQC setQuality (for a set of runs) without actual metrics, but with full metadata</p></td>
+      </tr><tr><td>
+          <p><code><a href="getUnitOntologyInfo.html">getUnitOntologyInfo()</a></code> </p>
+        </td>
+        <td><p>Get the mzQC controlledVocabulary entry for the Unit Ontology (UO)</p></td>
+      </tr><tr><td>
+          <p><code><a href="getUnitTemplate.html">getUnitTemplate()</a></code> </p>
+        </td>
+        <td><p>Get an mzQC cvParameter for a unit, e.g. 'UO:0000169' (parts per million)</p></td>
       </tr><tr><td>
           <p><code><a href="ggAxisLabels.html">ggAxisLabels()</a></code> </p>
         </td>
@@ -272,6 +295,10 @@
           <p><code><a href="longestCommonSuffix.html">longestCommonSuffix()</a></code> </p>
         </td>
         <td><p>Like longestCommonPrefix(), but on the suffix.</p></td>
+      </tr><tr><td>
+          <p><code><a href="mapPGColumnsToRawFiles.html">mapPGColumnsToRawFiles()</a></code> </p>
+        </td>
+        <td><p>Map intensity columns of proteinGroups.txt to Raw files.</p></td>
       </tr><tr><td>
           <p><code><a href="modsToTable.html">modsToTable()</a></code> </p>
         </td>
@@ -540,6 +567,10 @@
           <p><code><a href="thinOutBatch.html">thinOutBatch()</a></code> </p>
         </td>
         <td><p>Apply 'thinOut' on all subsets of a data.frame, split by a batch column</p></td>
+      </tr><tr><td>
+          <p><code><a href="toMzQCList.html">toMzQCList()</a></code> </p>
+        </td>
+        <td><p>Create mzQC quality metrics for a single CV term, e.g. one value for each Raw file.</p></td>
       </tr><tr><td>
           <p><code><a href="wait_for_writable.html">wait_for_writable()</a></code> </p>
         </td>

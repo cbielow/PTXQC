@@ -529,7 +529,10 @@ Heatmap score [EVD: Pep Count (>%1.0f)]: Linear scoring from zero. Reaching or e
       qc_pepc[,cname] = qualLinThresh(qc_pepc$genuineAll, thresh_pepCount)
       qcScore = qc_pepc[, c("fc.raw.file", cname)]
 
-      return(list(plots = lpl, qcScores = qcScore))
+      ## add mzQC metric: modified sequences identified by MS/MS (i.e. without MBR) = peptidoforms
+      mzqc = toMzQCList("MS:1003250", qc_pepc$fc.raw.file, qc_pepc$genuineAll) # count of identified peptidoforms
+
+      return(list(plots = lpl, qcScores = qcScore, mzQC = mzqc))
     },
     qcCat = 'general',
     qcName = "EVD:~Peptide~Count~(\">%1.0f\")",
@@ -905,7 +908,17 @@ Heatmap score [EVD: Charge]: Deviation of the charge 2 proportion from a represe
       qc_charge = plyr::ddply(df_evd[!df_evd$is.transferred, c("charge",  "fc.raw.file")], "fc.raw.file", function(x) data.frame(c = (sum(x$charge==2)/nrow(x))))
       qc_charge[, .self$qcName] = qualMedianDist(qc_charge$c)
 
-      return(list(plots = lpl, qcScores = qc_charge[, c("fc.raw.file", .self$qcName)]))
+      ## mzQC: each (genuine) evidence is an identified quantification data point (i.e. a 3D-peak)
+      evd_by_raw = split(df_evd$charge[!df_evd$is.transferred], as.character(df_evd$fc.raw.file[!df_evd$is.transferred]))
+      charge_fractions = lapply(evd_by_raw, function(charges) {
+        tbl = table(charges)
+        list("MS:1000041" = as.integer(names(tbl)), ## charge state
+             "UO:0000191" = as.numeric(tbl) / sum(tbl)) ## fraction
+      })
+      mzqc = c(toMzQCList("MS:4000103", names(evd_by_raw), sapply(evd_by_raw, length)), # number of identified quantification data points
+               toMzQCList("MS:4000208", names(evd_by_raw), charge_fractions)) # identified quantification data points charges fractions
+
+      return(list(plots = lpl, qcScores = qc_charge[, c("fc.raw.file", .self$qcName)], mzQC = mzqc))
     },
     qcCat = "prep",
     qcName = "EVD:~Charge",
@@ -951,7 +964,20 @@ Heatmap score [EVD: ID rate over RT]: Scored using 'Uniform' scoring function, i
                       function(x) data.frame(metric = qualUniform(na.omit(x$retention.time))))
       colnames(qcScore)[colnames(qcScore)=="metric"] = .self$qcName
 
-      return(list(plots = lpl, qcScores = qcScore))
+      ## mzQC: RT period (in seconds) of the middle 50% of identifications, and the ID rate within this period
+      ##       (only evidence identified by MS/MS, i.e. without MBR transfers, as for MS:4000103)
+      df_evd_genuine = df_evd
+      if ("is.transferred" %in% colnames(df_evd)) df_evd_genuine = df_evd[!df_evd$is.transferred, ]
+      rt_iqr = plyr::ddply(df_evd_genuine[, c("retention.time",  "fc.raw.file")], "fc.raw.file", function(x) {
+        q = quantile(x$retention.time, probs = c(0.25, 0.75), na.rm = TRUE)
+        period_s = unname(diff(q)) * 60 ## minutes to seconds
+        id_count = sum(x$retention.time >= q[1] & x$retention.time <= q[2], na.rm = TRUE)
+        return(data.frame(period_s = period_s, rate = id_count / period_s)) ## rate might be Inf (skipped in mzQC)
+      })
+      mzqc = c(toMzQCList("MS:4000153", rt_iqr$fc.raw.file, rt_iqr$period_s), # interquartile RT period for identified quantification data points
+               toMzQCList("MS:4000154", rt_iqr$fc.raw.file, rt_iqr$rate))     # rate of the interquartile RT period for identified quantification data points
+
+      return(list(plots = lpl, qcScores = qcScore, mzQC = mzqc))
     },
     qcCat = "LC",
     qcName = "EVD:~ID~rate~over~RT",
@@ -1025,8 +1051,16 @@ Heatmap score [EVD: MS Cal Pre (%1.1f)]: the centeredness (function CenteredRef)
       cname = sprintf(.self$qcName, tolerance_pc_ppm)
       colnames(qc_MS1deCal) = c("fc.raw.file", cname)
 
+      ## mzQC: the observed (i.e. uncalibrated) precursor mass errors, as measured by the instrument
+      ## (skip Raw files where the MaxQuant mass error bug could not be fixed, since their values are wrong)
+      raw_unfixable = fix_cal$stats$fc.raw.file[fix_cal$stats$hasMassErrorBug_unfixable]
+      df_ppm = fix_cal$df_evd[!(fix_cal$df_evd$fc.raw.file %in% raw_unfixable), ]
+      ppm_by_raw = lapply(split(df_ppm$uncalibrated.mass.error..ppm., as.character(df_ppm$fc.raw.file)), function(x) x[is.finite(x)])
+      mzqc = c(toMzQCList("MS:4000178", names(ppm_by_raw), lapply(ppm_by_raw, mean)), # precursor ppm deviation mean
+               toMzQCList("MS:4000179", names(ppm_by_raw), lapply(ppm_by_raw, sd)),   # precursor ppm deviation sigma
+               toMzQCList("MS:4000206", names(ppm_by_raw), lapply(ppm_by_raw, quantile, probs = c(0.25, 0.5, 0.75)))) # precursor ppm deviation distribution
 
-      return(list(plots = lpl, qcScores = qc_MS1deCal))
+      return(list(plots = lpl, qcScores = qc_MS1deCal, mzQC = mzqc))
     },
     qcCat = "MS",
     qcName = "EVD:~MS~Cal-Pre~(%1.1f)",
@@ -1171,7 +1205,16 @@ Heatmap score [EVD: Contaminants]: as fraction of summed intensity with 0 = samp
       )
       colnames(qc_cont)[colnames(qc_cont) == "val"] = .self$qcName
 
-      return(list(plots = lpl, qcScores = qc_cont))
+      ## mzQC: fraction of contaminant intensity (only if contaminants were found, i.e. a contaminant DB was searched)
+      mzqc = list()
+      if (!is.null(cont.top5.names))
+      {
+        cont_frac = plyr::ddply(df_evd[, c("intensity", "contaminant", "fc.raw.file")], "fc.raw.file", function(x)
+          data.frame(frac = sum(as.numeric(x$intensity[x$contaminant]), na.rm = TRUE) / sum(as.numeric(x$intensity), na.rm = TRUE)))
+        mzqc = toMzQCList("MS:4000177", cont_frac$fc.raw.file, cont_frac$frac) # contaminant protein abundance fraction
+      }
+
+      return(list(plots = lpl, qcScores = qc_cont, mzQC = mzqc))
     },
     qcCat = "Prep",
     qcName = "EVD:~Contaminants",

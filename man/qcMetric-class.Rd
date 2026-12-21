@@ -28,7 +28,8 @@ where 'plots' is required; all others are optional.
 
 \item{\code{qcScores}}{Data.frame of scores from a qcMetric (computed within workerFcn())}
 
-\item{\code{mzQC}}{An named list of mzQC MzQCqualityMetric's (named by their fc.raw.file for runQuality or concatenated fc.raw.files for setQualities (e.g. "file 1;file4")) (valid after setData() was called)}
+\item{\code{mzQC}}{An named list of mzQC MzQCqualityMetric's (named by their fc.raw.file for runQuality or concatenated fc.raw.files for setQualities (e.g. "file 1;file4")) (valid after setData() was called).
+Names can occur multiple times, if a metric reports more than one CV term per Raw file (see toMzQCList()).}
 
 \item{\code{qcCat}}{QC category (LC, MS, or prep)}
 

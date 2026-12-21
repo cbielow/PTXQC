@@ -291,8 +291,12 @@ createReport = function(txt_folder = NULL,
     ## some clustering (its based on intensity / lfq.intensity columns..)
     ## todo: maybe add ratios -- requires loading from txt though..
     MAP_pg_groups_ALL = rbind(MAP_pg_groups, MAP_pg_groups_LFQ, MAP_pg_groups_ITRAQ)
+    ## link PG columns to Raw files (via experimental design), if they correspond 1:1 (required for mzQC)
+    MAP_pg_raw = mapPGColumnsToRawFiles(colnames(df_pg), d_smy)
 
-    lst_qcMetrics[["qcMetric_PG_PCA"]]$setData(df_pg, clusterCols, MAP_pg_groups_ALL)
+    lst_qcMetrics[["qcMetric_PG_PCA"]]$setData(df_pg, clusterCols, MAP_pg_groups_ALL,
+                                               raw_file_mapping = eval(expr_fn_map)$raw_file_mapping,
+                                               MAP_pg_raw = MAP_pg_raw)
 
 
     ##################################
