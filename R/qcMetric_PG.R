@@ -261,7 +261,8 @@ Heatmap score: none (since data source proteinGroups.txt is not related 1:1 to R
         }
         pcs = res[["PCA"]]$x ## rows are in the same order as lst_cols[[cond]]
         pca_table = list("MS:4000086" = sapply(fc_raws, function(f) getInputFileTemplate(f, raw_file_mapping)$inputFile$name)) ## mzQC input reference
-        for (i in seq_len(min(length(cv_pcs), ncol(pcs)))) pca_table[[cv_pcs[i]]] = pcs[, i]
+        ## n Raw files have at most n-1 informative PCs (the n-th has zero variance after centering, i.e. is numerical noise)
+        for (i in seq_len(min(length(cv_pcs), ncol(pcs), nrow(pcs) - 1))) pca_table[[cv_pcs[i]]] = pcs[, i]
         mzqc = c(mzqc, toMzQCList(cv_pca[[cond]], paste(fc_raws, collapse = ";"), list(pca_table)))
       }
 

@@ -50,6 +50,28 @@ getMetaFilenames = function(mqpar_file, txt_folder)
 }
 
 
+#'
+#' Convert a file path to a 'file:///' URI, as required for the 'location' of an mzQC inputFile.
+#'
+#' Backslashes become slashes, and all characters which are not allowed in a URI (e.g. spaces or '%')
+#' are percent-encoded, while '/' and ':' (e.g. of a drive letter) are kept.
+#'
+#' @param path A file path (Windows or Unix), optionally already starting with 'file:///'
+#' @return A URI as string
+#'
+#' @examples
+#'   PTXQC:::toFileURI("C:\\data\\my file 80%.raw")  ## "file:///C:/data/my%20file%2080%25.raw"
+#'
+toFileURI = function(path)
+{
+  path = gsub("\\", "/", path, fixed = TRUE)
+  path = sub("^file:///", "", path)
+  enc = utils::URLencode(path, reserved = TRUE, repeated = TRUE)
+  enc = gsub("%2F", "/", enc, fixed = TRUE)
+  enc = gsub("%3A", ":", enc, fixed = TRUE)
+  return(paste0("file:///", enc))
+}
+
 
 #'
 #' Get the mzQC inputFile (and a label) for a Raw file, using the full filenames from the mqpar.xml (if available)
@@ -81,9 +103,7 @@ getInputFileTemplate = function(fc.raw.file, raw_file_mapping)
     location = as.character(meta$path[idx_meta])
     accession = as.character(meta$CV[idx_meta])
   }
-  ## make location a proper URI
-  if (!startsWith(location, "file:///")) location = paste0("file:///", location);
-  location = gsub("\\", "/", location, fixed = TRUE)
+  location = toFileURI(location)
   file_format = rmzqc::getCVTemplate(accession = accession)
 
   return(list(label = raw_file,

@@ -56,6 +56,31 @@ test_that("toMzQCList units", {
 })
 
 
+test_that("toFileURI", {
+  expect_equal(PTXQC:::toFileURI("C:\\data\\AG Lab\\run 80%_1.raw"), "file:///C:/data/AG%20Lab/run%2080%25_1.raw")
+  expect_equal(PTXQC:::toFileURI("/home/user/run.raw"), "file:////home/user/run.raw")
+  expect_equal(PTXQC:::toFileURI("file:///C:/x/run.raw"), "file:///C:/x/run.raw")
+  expect_equal(PTXQC:::toFileURI("???/run.raw"), "file:///%3F%3F%3F/run.raw") ## placeholder if mqpar.xml is missing
+  
+  # use a 'location' that is a valid URI (escaped spaces and no bare '%'), and then validate the resulting mzQC file
+  input_file = rmzqc::MzQCinputFile$new(name = "run 80%_1.raw",
+                                        ## the mzQC schema requires 'location' to have format 'uri', which does not allow spaces or a bare '%'
+                                        location = PTXQC:::toFileURI("C:\\data\\AG Lab\\run 80%_1.raw"),
+                                        fileFormat = rmzqc::getCVTemplate("MS:1000563"))
+  m = rmzqc::MzQCmzQC$new(version = "1.0.0", creationDate = rmzqc::MzQCDateTime$new(),
+                          contactName = "x", contactAddress = "x", description = "x",
+                          runQualities = list(rmzqc::MzQCrunQuality$new(
+                            rmzqc::MzQCmetadata$new(label = "run", inputFiles = list(input_file),
+                                                    analysisSoftware = list(rmzqc::toAnalysisSoftware(id = "MS:1003162", version = "1.0"))),
+                            list(rmzqc::toQCMetric(id = "MS:4000059", value = 1)))),
+                          controlledVocabularies = list(rmzqc::getCVInfo()))
+  f = tempfile(fileext = ".mzQC")
+  rmzqc::writeMZQC(f, m)
+  expect_true(rmzqc::validateFromFile(f))
+  unlink(f)
+})
+
+
 test_that("assembleMZQC", {
   ## a metric with run qualities (two CV terms for the same Raw file) and one setQuality
   m1 = qcMetric$new(helpText = "", workerFcn = function(.self, data) {
@@ -127,7 +152,7 @@ test_that("mzQC of qcMetric_PG_PCA", {
   expect_equal(names(m$mzQC), "run01;run02;run03")
   pca = m$mzQC[[1]]
   expect_equal(pca$accession, "MS:4000090")
-  expect_equal(names(pca$value), c("MS:4000086", "MS:4000081", "MS:4000082", "MS:4000083"))
+  expect_equal(names(pca$value), c("MS:4000086", "MS:4000081", "MS:4000082")) ## 3 Raw files: at most 2 informative PCs
   expect_equal(as.character(pca$value[["MS:4000086"]]), c("my_run_01.raw", "my_run_02.raw", "my_run_03.raw"))
   expect_equal(as.numeric(pca$value[["MS:4000081"]]), unname(stats::prcomp(t(df_pg[, 1:3]), scale. = TRUE)$x[, 1]))
 
