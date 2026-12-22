@@ -344,6 +344,7 @@ createReport = function(txt_folder = NULL,
                                      numeric = "Mass\\.Error",
                                      numeric = "^uncalibrated...calibrated." ,
                                      numeric = "^m.z$",
+                                     numeric = "^max.intensity.m.z.0$", ## to repair wrong mass errors (see fixCalibration()); not available before MaxQuant 1.3
                                      numeric = "^score$",
                                      numeric = "^fraction$",  ## only available when fractions were given
                                      "Raw.file",
@@ -480,17 +481,13 @@ createReport = function(txt_folder = NULL,
     ##
     ## barplots of mass error
     ##
-    ## MQ seems to mess up mass recal on some (iTRAQ/TMT) samples, by reporting ppm errors which include modifications
-    ## , thus one sees >1e5 ppm, e.g. 144.10 Da
-    ##  this affects both 'uncalibrated.mass.error..ppm.'   and
-    ##                    'mass.error..ppm.'
-    ## HOWEVER, 'uncalibrated...calibrated.m.z..ppm.' seems unaffected, but is not available in all MQ versions :(
-    ##    also, 'mass' and 'm/z' columns seem unaffected.
-    ## We cannot always reconstruct mass_error[ppm] from 'm/z' and mass columns
-    ## since 'm/z' is just too close to the theoretical value or islacking precision of the stored numbers.
+    ## MQ sometimes omits the mass of labels (e.g. iTRAQ/TMT) from the theoretical m/z (and 'mass'), while the observed m/z includes it,
+    ## thus one sees >1e5 ppm in both 'uncalibrated.mass.error..ppm.' and 'mass.error..ppm.'.
+    ## 'uncalibrated...calibrated.m.z..ppm.' is unaffected.
+    ## fixCalibration() repairs these PSMs using the observed m/z ('max.intensity.m.z.0') and the label mass.
     ##
     ## The MQ list reports one case with high ppm error (8000), where the KR.count was at fault. We cannot
-    ## reconstruct this.
+    ## reconstruct this (such PSMs are removed).
     ##
     ## Also, MaxQuant will not report uncalibrated mass errors if the data are too sparse for a given Raw file.
     ## Then, 'uncalibrated.mass.error..ppm.' will be 'NaN' throughout -- but weirdly, calibrated masses will be reported.

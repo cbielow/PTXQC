@@ -56,8 +56,8 @@ getMetaFilenames = function(mqpar_file, txt_folder)
 #' Backslashes become slashes, and all characters which are not allowed in a URI (e.g. spaces or '%')
 #' are percent-encoded, while '/' and ':' (e.g. of a drive letter) are kept.
 #'
-#' @param path A file path (Windows or Unix), optionally already starting with 'file:///'
-#' @return A URI as string
+#' @param path A single string: a file path (Windows or Unix), optionally already starting with 'file:///'
+#' @return A single string: the URI
 #'
 #' @examples
 #'   PTXQC:::toFileURI("C:\\data\\my file 80%.raw")  ## "file:///C:/data/my%20file%2080%25.raw"
@@ -76,7 +76,7 @@ toFileURI = function(path)
 #'
 #' Get the mzQC inputFile (and a label) for a Raw file, using the full filenames from the mqpar.xml (if available)
 #'
-#' @param fc.raw.file For which run
+#' @param fc.raw.file A single string: the (possibly shortened) name of the Raw file, as in column 'fc.raw.file' (i.e. the 'to' column of 'raw_file_mapping')
 #' @param raw_file_mapping A data.frame with cols 'from', 'to' and maybe 'best.effort' (if shorting was unsuccessful), as e.g. obtained by a FilenameMapper$raw_file_mapping
 #' @return A list with elements 'label' (the full Raw file name without path/suffix) and 'inputFile' (an MzQCinputFile object)
 #'
@@ -140,7 +140,7 @@ getUnitOntologyInfo = function()
 #'
 #' Note: we do not use rmzqc::getCVTemplate(), since UO terms occur twice in its CV dictionary (yielding two names).
 #'
-#' @param accession The accession of a unit (usually from the UO, but some are from the PSI-MS CV, e.g. 'MS:1000040' (m/z))
+#' @param accession A single string: the accession of a unit (usually from the UO, but some are from the PSI-MS CV, e.g. 'MS:1000040' (m/z))
 #' @return An MzQCcvParameter object, or NULL if the accession is unknown
 #'
 getUnitTemplate = function(accession)
@@ -178,7 +178,8 @@ getRunQualityTemplate = function(fc.raw.file, raw_file_mapping)
 #'
 #' The label of the set is the concatenation of the full Raw file names (separated by ';').
 #'
-#' @param fc.raw.files Vector of runs which form the set
+#' @param fc.raw.files Vector of strings: the (possibly shortened) Raw file names of the runs which form the set, as in column 'fc.raw.file'
+#'                     (i.e. the 'to' column of 'raw_file_mapping')
 #' @param raw_file_mapping A data.frame with cols 'from', 'to' and maybe 'best.effort' (if shorting was unsuccessful), as e.g. obtained by a FilenameMapper$raw_file_mapping
 #' @return An MzQCsetQuality object
 #'
@@ -207,12 +208,13 @@ getSetQualityTemplate = function(fc.raw.files, raw_file_mapping)
 #' The unit of the metric is taken from the CV (relationship 'has_units'), if the CV defines exactly one unit.
 #' If the CV lists alternative units (e.g. second or minute), you need to pass the unit explicitly.
 #'
-#' @param accession The accession of a QC metric in the PSI-MS CV, e.g. 'MS:4000059'
-#' @param qc_names Name of each entry: an fc.raw.file (for a runQuality) or a concatenation of fc.raw.files using ';' (for a setQuality)
+#' @param accession A single string: the accession of a QC metric in the PSI-MS CV, e.g. 'MS:4000059'
+#' @param qc_names Vector of strings: the name of each entry, i.e. an fc.raw.file (for a runQuality) or a concatenation of fc.raw.files using ';' (for a setQuality)
 #' @param values The values, one for each entry in 'qc_names'. Either a vector (for single values),
-#'               or a list (for single values, n-tuples, or tables). A table is a named list of equally long vectors (one for each column),
+#'               or a list (for single values, n-tuples, or tables). An n-tuple is a vector of length n.
+#'               A table is a named list of equally long vectors (one for each column),
 #'               where names are the CV accessions of the columns, e.g. \code{list("MS:1000041" = 1:3, "UO:0000191" = c(0.2, 0.7, 0.1))}.
-#' @param unit Accession of the unit, e.g. 'UO:0000010' (second). Use NULL (default) to take the unit from the CV, or NA for no unit.
+#' @param unit A single string: the accession of the unit, e.g. 'UO:0000010' (second). Use NULL (default) to take the unit from the CV, or NA for no unit.
 #' @return A named list of MzQCqualityMetric objects (names can be duplicated, if 'qc_names' contains duplicates)
 #'
 #' @examples

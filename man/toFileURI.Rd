@@ -7,10 +7,10 @@
 toFileURI(path)
 }
 \arguments{
-\item{path}{A file path (Windows or Unix), optionally already starting with 'file:///'}
+\item{path}{A single string: a file path (Windows or Unix), optionally already starting with 'file:///'}
 }
 \value{
-A URI as string
+A single string: the URI
 }
 \description{
 Backslashes become slashes, and all characters which are not allowed in a URI (e.g. spaces or '%')

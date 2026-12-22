@@ -1000,8 +1000,9 @@ qcMetric_EVD_PreCal =  setRefClass(
 If any Raw file is flagged 'failed', increasing MaxQuant's first-search tolerance (20ppm by default, here: %1.1f ppm) might help
 to enable successful recalibration.
 A bug in MaxQuant sometimes leads to excessively high ppm mass errors (>10<sup>4</sup>) reported in the output
-data. However, this can sometimes be corrected for by re-computing the delta mass error from other data. If this is
-the case, a warning ('bugfix applied') will be shown.
+data, since the mass of labels (e.g. TMT or iTRAQ) is missing from the theoretical m/z. PTXQC then adds the label mass
+and re-computes the mass error from the observed m/z. The number of repaired PSMs is shown in the subtitle.
+PSMs which cannot be repaired are removed. Raw files where this affects most PSMs are marked as 'MQ bug'.
 
 Heatmap score [EVD: MS Cal Pre (%1.1f)]: the centeredness (function CenteredRef) of uncalibrated masses in relation to the search window size.
 ",
@@ -1110,8 +1111,8 @@ Heatmap score [EVD: MS Cal-Post]: The variance and centeredness around zero of t
                              val = sapply(1:nrow(obs_par), function(x) qualGaussDev(obs_par$mu[x], obs_par$sd[x])))
       ## if we suspect out-of-calibration, give lowest score
       qc_MS1Cal$val[qc_MS1Cal$fc.raw.file %in% fix_cal$stats$fc.raw.file[ fix_cal$stats$outOfCal ]] = 0
-      ## MQ mass bugfix will not work for postCalibration, since values are always too low
-      qc_MS1Cal$val[qc_MS1Cal$fc.raw.file %in% fix_cal$stats$fc.raw.file[ fix_cal$stats$hasMassErrorBug ]] = HEATMAP_NA_VALUE
+      ## Raw files where most mass errors are wrong (MQ bug) and could not be repaired
+      qc_MS1Cal$val[qc_MS1Cal$fc.raw.file %in% fix_cal$stats$fc.raw.file[ fix_cal$stats$hasMassErrorBug_unfixable ]] = HEATMAP_NA_VALUE
       colnames(qc_MS1Cal)[colnames(qc_MS1Cal) == "val"] = .self$qcName
 
       return(list(plots = lpl, qcScores = qc_MS1Cal))

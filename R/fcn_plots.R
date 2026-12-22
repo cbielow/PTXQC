@@ -1003,7 +1003,7 @@ plot_MS2Oversampling = function(data)
   #data = d_dups
   ## reorder factor, such that '10+' is last
   data$n = as.character(data$n)
-  n_unique = sort(unique(data$n)) ## sort as character vector!
+  n_unique = sort(unique(data$n)) ## sort as vector of strings (i.e. alphabetically)!
   data$n = factor(data$n, levels=n_unique[order(nchar(n_unique))], ordered = TRUE)
 
   p = ggplot(data) +

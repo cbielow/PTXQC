@@ -233,18 +233,119 @@ getFragmentErrors = function(x, recurse = 0)
 }
 
 #'
-#' Detect (and fix) MaxQuant mass recalibration columns, since they
-#' sometimes report wrong values.
+#' Determine the label mass which MaxQuant omitted from the theoretical m/z of PSMs.
 #'
-#' Returns a list of items for both diagnostics and possibly a fixed evidence data.frame.
+#' The mass missing from each affected PSM is a multiple of the label mass (one label per labeled site, e.g. N-terminus and lysines).
+#' A label mass 'explains' a PSM, if the PSM's missing mass is within 'tol' of a multiple (>= 1) of the label mass.
+#'
+#' Known isobaric labels (iTRAQ, TMT, TMTpro) are tested first, since their exact masses are known:
+#' the repaired mass errors are then exactly the measured mass errors.
+#' If several known labels explain enough PSMs (e.g. iTRAQ8plex and TMTpro, which differ by only 0.0018 Da), the label with the
+#' smallest median deviation is used.
+#'
+#' If no known label fits (e.g. a custom label, such as a cysteine probe), the label mass is estimated from the data:
+#' the most frequent missing mass (which may comprise several labels) is divided by 1 to 4, and the largest of these
+#' candidates which explains enough PSMs is refined as the median missing mass per label of the PSMs it explains.
+#' This estimate is less accurate than a known label mass: since it is derived from the observed masses, it absorbs the average
+#' mass error of the affected PSMs (i.e. their repaired mass errors are centered at zero, even if the instrument was not).
+#' However, this is better than discarding these PSMs.
+#'
+#' @param D Numeric vector of the mass (in Da) missing from the theoretical peptide mass of each affected PSM (one value per PSM; NA/NaN are ignored)
+#' @param tol Single number: maximal deviation (in Da) of a PSM's missing mass from a multiple of the label mass
+#' @param min_explained Single number in [0, 1]: minimal fraction of PSMs which must be explained by the label mass
+#' @return A single number: the label mass (in Da) per labeled site, or NA if no label mass explains enough PSMs
+#'
+#' @examples
+#'   L = 229.162932 ## TMT6plex
+#'   PTXQC:::getMissingLabelMass(c(1, 2, 2, 3) * L + c(0.001, -0.002, 0.0005, 0.001)) ## 229.162932
+#'
+getMissingLabelMass = function(D, tol = 0.05, min_explained = 0.9)
+{
+  D = D[is.finite(D)]
+  if (length(D) == 0) return(NA_real_)
+  isExplained = function(L) { n = round(D / L); n >= 1 & abs(D - n * L) < tol }
+  ## known isobaric labels: monoisotopic mass per labeled site
+  known = c(iTRAQ4plex = 144.102063, iTRAQ8plex = 304.205360, TMTzero = 224.152478, TMTduplex = 225.155833,
+            TMT = 229.162932, TMTpro_zero = 295.189592, TMTpro = 304.207146)
+  fits = known[sapply(known, function(L) mean(isExplained(L)) >= min_explained)]
+  if (length(fits) > 0)
+  { ## iTRAQ8plex and TMTpro differ by only 0.0018 Da: pick the label with the smallest deviations
+    dev = sapply(fits, function(L) median(abs(D - round(D / L) * L)))
+    return(unname(fits[which.min(dev)]))
+  }
+  ## unknown label: use the most frequent missing mass (which may comprise several labels) ...
+  t = table(round(D))
+  M = as.numeric(names(t)[which.max(t)])
+  if (M <= 0) return(NA_real_)
+  M = median(D[abs(D - M) <= 0.5])
+  ## ... and the largest fraction of it, which explains most PSMs
+  for (j in 1:4)
+  {
+    ok = isExplained(M / j)
+    if (mean(ok) >= min_explained) return(median(D[ok] / round(D[ok] / (M / j))))
+  }
+  return(NA_real_)
+}
+
+#'
+#' Repair the mass errors of PSMs, for which MaxQuant omitted the label mass from the theoretical m/z.
+#'
+#' MaxQuant sometimes omits the mass of labels (e.g. TMT or iTRAQ) from the theoretical m/z (column 'm.z'),
+#' while the observed m/z includes them. This results in mass errors of about 1e5 ppm.
+#' The observed m/z cannot be recovered precisely from these mass errors, since MaxQuant reports them with
+#' only five significant digits (i.e. about +-4 ppm uncertainty). Instead, we use the (calibrated) m/z of the most intense
+#' isotope peak (column 'Max intensity m/z 0' of evidence.txt, i.e. 'max.intensity.m.z.0'), shifted to the monoisotopic peak,
+#' and add the label mass (see \code{getMissingLabelMass()}) to the theoretical m/z.
+#' The uncalibrated mass error is the repaired calibrated mass error plus MaxQuant's calibration shift ('uncalibrated...calibrated.m.z..ppm.').
+#'
+#' 'Max intensity m/z 0' is not available in all MaxQuant versions: it was found in MaxQuant 1.3 to 2.8.1, but not in 1.0 and 1.2.
+#' Within a file, MaxQuant only reports it for PSMs with an MS1 isotope pattern (types 'MULTI-...'), i.e. not for types 'MSMS' and 'ISO-MSMS'.
+#' The same holds for the uncalibrated mass error, and all PSMs affected by the bug which we observed were of type 'MULTI-...'.
+#' PSMs without 'Max intensity m/z 0' cannot be repaired.
+#'
+#' @param x Data.frame of the affected PSMs from evidence.txt (one row per PSM), with numeric columns 'm.z', 'charge', 'mass.error..ppm.',
+#'          'max.intensity.m.z.0' and 'uncalibrated...calibrated.m.z..ppm.' (if a column is missing, the PSMs cannot be repaired)
+#' @param tol Single number: maximal deviation (in Da) of a PSM's missing mass from a multiple of the label mass
+#' @return List with elements 'cal' and 'uncal' (numeric vectors with one value per row of 'x': the repaired calibrated and uncalibrated
+#'         mass errors in ppm, or NA if a PSM cannot be repaired), and 'label_mass' (a single number in Da; NA if unknown)
+#'
+repairMassErrors = function(x, tol = 0.05)
+{
+  res = list(cal = rep(NA_real_, nrow(x)), uncal = rep(NA_real_, nrow(x)), label_mass = NA_real_)
+  if (!all(c("m.z", "charge", "mass.error..ppm.", "max.intensity.m.z.0") %in% colnames(x))) return(res)
+  iso = 1.00286864 ## average mass difference of a peptide's isotope peaks
+  ## observed m/z according to MaxQuant's imprecise mass error: only used to find the isotope peak of 'max.intensity.m.z.0'
+  obs_imprecise = x$m.z * (1 + x$mass.error..ppm. / 1e6)
+  k = round((x$max.intensity.m.z.0 - obs_imprecise) * x$charge / iso) ## 0 = monoisotopic peak
+  obs = x$max.intensity.m.z.0 - k * iso / x$charge
+  D = (obs - x$m.z) * x$charge ## mass missing from the theoretical m/z
+  D[!(k %in% 0:5)] = NA
+  res$label_mass = getMissingLabelMass(D, tol = tol)
+  if (is.na(res$label_mass)) return(res)
+  n = round(D / res$label_mass) ## number of labels
+  ok = !is.na(n) & n >= 1 & abs(D - n * res$label_mass) < tol
+  theo = x$m.z + n * res$label_mass / x$charge
+  res$cal = ifelse(ok, (obs - theo) / theo * 1e6, NA_real_)
+  if ("uncalibrated...calibrated.m.z..ppm." %in% colnames(x)) res$uncal = res$cal + x$uncalibrated...calibrated.m.z..ppm.
+  return(res)
+}
+
+#'
+#' Detect (and fix) wrong mass errors reported by MaxQuant, and detect Raw files which are out of calibration.
+#'
+#' MaxQuant sometimes omits the label mass (e.g. TMT or iTRAQ) from the theoretical m/z of PSMs, and reports mass errors of
+#' about 1e5 ppm. These PSMs are repaired (see \code{repairMassErrors()}), or set to NA if that fails.
+#'
+#' Returns a list of items for both diagnostics and a fixed evidence data.frame.
 #' Also two strings with messages are returned, which can serve as user message for
 #' pre and post calibration status.
 #'
-#' @param df_evd Evidence data.frame with columns ()
+#' @param df_evd Data.frame of evidence.txt (one row per PSM) with columns 'fc.raw.file', 'mass.error..ppm.', 'uncalibrated.mass.error..ppm.',
+#'               and (for repairing, see \code{repairMassErrors()}) 'm.z', 'charge', 'max.intensity.m.z.0' and 'uncalibrated...calibrated.m.z..ppm.'
 #' @param df_idrate Data.frame from summary.txt, giving ID rates for each raw file (cols: "ms.ms.identified....", "fc.raw.file"). Can also be NULL.
 #' @param tolerance_sd_PCoutOfCal Maximal standard deviation allowed before considered 'failed'
 #' @param low_id_rate Minimum ID rate in Percent before a Raw file is considered 'failed'
-#' @return list of data (stats, affected_raw_files, df_evd, recal_message, recal_message_post)
+#' @return list of data (stats, affected_raw_files (i.e. most mass errors are wrong and could not be repaired), df_evd, recal_message, recal_message_post)
 #'
 #'
 fixCalibration = function(df_evd, df_idrate = NULL, tolerance_sd_PCoutOfCal = 2, low_id_rate = 1)
@@ -252,20 +353,32 @@ fixCalibration = function(df_evd, df_idrate = NULL, tolerance_sd_PCoutOfCal = 2,
 
   if (!checkInput(c("fc.raw.file", "mass.error..ppm.", "uncalibrated.mass.error..ppm."), df_evd)) return(NULL)
 
+  ## MaxQuant bug: huge mass errors, since the label mass is missing from the theoretical m/z --> repair these PSMs (or set them to NA)
+  is_bug = (abs(df_evd$mass.error..ppm.) > 1e3) | (abs(df_evd$uncalibrated.mass.error..ppm.) > 1e3)
+  is_bug[is.na(is_bug)] = FALSE
+  label_mass = NA_real_
+  if (any(is_bug))
+  {
+    rep = repairMassErrors(df_evd[is_bug, , drop = FALSE])
+    label_mass = rep$label_mass
+    df_evd$mass.error..ppm.[is_bug] = rep$cal
+    df_evd$uncalibrated.mass.error..ppm.[is_bug] = rep$uncal
+  }
+  is_unfixed = is_bug & !is.finite(df_evd$mass.error..ppm.)
+
   ## heuristic to determine if the instrument is completely out of calibration,
   ## i.e. all ID's are false positives, since the Precursor mass is wrong
   ## -- we use the SD; if larger than 2ppm,
   ## then ID's are supposedly random
   ## -- alt: we use the 1%-to-99% quantile range: if > 10ppm
   ## -- uninformative for detection is the distribution (it's still Gaussian for a strange reason)
-  MS1_decal_smr = plyr::ddply(df_evd, "fc.raw.file", function(x)
+  MS1_decal_smr = plyr::ddply(data.frame(df_evd[, c("fc.raw.file", "mass.error..ppm.", "uncalibrated.mass.error..ppm.")], is_bug, is_unfixed), "fc.raw.file", function(x)
     data.frame(n = nrow(x),
                sd = round(sd(x$mass.error..ppm., na.rm = TRUE), 1),
                sd_uncal = round(sd(x$uncalibrated.mass.error..ppm., na.rm = TRUE), 1),
                range = diff(quantile(x$mass.error..ppm., c(0.01, 0.99), na.rm = TRUE)),
-               decal = (median(abs(x$uncalibrated.mass.error..ppm.), na.rm = TRUE) > 1e3),
-               hasMassErrorBug = FALSE,
-               hasMassErrorBug_unfixable = FALSE)
+               hasMassErrorBug = any(x$is_bug),
+               hasMassErrorBug_unfixable = sum(x$is_unfixed) > nrow(x) / 2) ## the remaining PSMs are not representative
   )
   ## additionally use MS2-ID rate (should be below 1%)
   if (is.null(df_idrate)) {
@@ -276,34 +389,10 @@ fixCalibration = function(df_evd, df_idrate = NULL, tolerance_sd_PCoutOfCal = 2,
   MS1_decal_smr$lowIDRate = MS1_decal_smr$ms.ms.identified.... < low_id_rate
 
   recal_message = ""
-  recal_message_post = ""
-  ## check each raw file individually (usually its just a few who are affected)
-  if (any(MS1_decal_smr$decal, na.rm = TRUE))
-  {
-    if (!checkInput(c("mass", "charge", "m.z"), df_evd)) return(NULL)
-    recal_message = "MQ bug: data rescued"
-    recal_message_post = 'MQ bug: data cannot be rescued'
-
-    MS1_decal_smr$hasMassErrorBug[ MS1_decal_smr$fc.raw.file %in% MS1_decal_smr$fc.raw.file[MS1_decal_smr$decal > 0] ] = TRUE
-
-    ## re-compute 'uncalibrated.mass.error..ppm.' and 'mass.error..ppm.'
-    df_evd$theomz = df_evd$mass / df_evd$charge + 1.00726
-    df_evd$mass.error..ppm.2 = (df_evd$theomz - df_evd$m.z) / df_evd$theomz * 1e6
-    df_evd$uncalibrated.mass.error..ppm.2 = df_evd$mass.error..ppm.2 + df_evd$uncalibrated...calibrated.m.z..ppm.
-
-    ## check if fix worked
-    de_cal2 = plyr::ddply(df_evd, "fc.raw.file", .fun = function(x)  data.frame(q = (median(abs(x$uncalibrated.mass.error..ppm.2), na.rm = TRUE) > 1e3)))
-    if (any(de_cal2$q, na.rm = TRUE))
-    { ## fix did not work
-      MS1_decal_smr$hasMassErrorBug_unfixable[ MS1_decal_smr$fc.raw.file %in% de_cal2$fc.raw.file[de_cal2$q] ] = TRUE
-      recal_message = "m/z recalibration bugfix applied but failed\n(there are still large numbers)"
-    }
-
-    idx_overwrite = (df_evd$fc.raw.file %in% MS1_decal_smr$fc.raw.file[MS1_decal_smr$decal > 0])
-    ## overwrite original values
-    df_evd$mass.error..ppm.[idx_overwrite] = df_evd$mass.error..ppm.2[idx_overwrite]
-    df_evd$uncalibrated.mass.error..ppm.[idx_overwrite] = df_evd$uncalibrated.mass.error..ppm.2[idx_overwrite]
-  }
+  n_repaired = sum(is_bug & !is_unfixed)
+  if (n_repaired > 0) recal_message = sprintf("MQ bug: %d PSMs repaired (missing label mass: %.3f Da)", n_repaired, label_mass)
+  if (any(is_unfixed)) recal_message = paste0(recal_message, ifelse(n_repaired > 0, "\n", "MQ bug: "), sum(is_unfixed), " PSMs with invalid mass error removed")
+  recal_message_post = recal_message
 
   MS1_decal_smr$outOfCal = (MS1_decal_smr$sd > tolerance_sd_PCoutOfCal) &
     (MS1_decal_smr$lowIDRate) &
@@ -315,8 +404,8 @@ fixCalibration = function(df_evd, df_idrate = NULL, tolerance_sd_PCoutOfCal = 2,
   if (any(MS1_decal_smr$outOfCal)) recal_message = paste0("search tolerance too small (since sd > ", tolerance_sd_PCoutOfCal,")", sep="")
 
 
-  ## Raw files where the mass error is obviously wrong (PSM's not substracted etc...)
-  affected_raw_files = MS1_decal_smr$fc.raw.file[MS1_decal_smr$hasMassErrorBug]
+  ## Raw files where most mass errors are wrong and could not be repaired
+  affected_raw_files = MS1_decal_smr$fc.raw.file[MS1_decal_smr$hasMassErrorBug_unfixable]
 
 
   return(list(stats = MS1_decal_smr,
@@ -339,9 +428,9 @@ fixCalibration = function(df_evd, df_idrate = NULL, tolerance_sd_PCoutOfCal = 2,
 #' MaxQuant 1.4 and earlier do not report the experiment of a Raw file in summary.txt (only a separate row per experiment),
 #' thus no column can be mapped for these versions.
 #'
-#' @param pg_cols Column names of proteinGroups.txt (as read by MQDataReader)
-#' @param d_smy Data.frame of summary.txt (as read by MQDataReader), with columns 'experiment' and 'fc.raw.file'. Can be NULL.
-#' @return Named vector of fc.raw.file's (names are 'pg_cols'). Columns which cannot be mapped to exactly one Raw file are NA.
+#' @param pg_cols Vector of strings: the column names of proteinGroups.txt (as read by MQDataReader, i.e. lower case, with dots instead of spaces)
+#' @param d_smy Data.frame of summary.txt (as read by MQDataReader; one row per Raw file), with columns 'experiment' and 'fc.raw.file'. Can be NULL.
+#' @return Named vector of strings: the fc.raw.file's (one per entry of 'pg_cols', which are the names). Columns which cannot be mapped to exactly one Raw file are NA.
 #'
 #' @examples
 #'   d_smy = data.frame(experiment = c("e1", "e2", "frac", "frac"), fc.raw.file = c("f1", "f2", "f3", "f4"))

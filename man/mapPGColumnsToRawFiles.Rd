@@ -7,12 +7,12 @@
 mapPGColumnsToRawFiles(pg_cols, d_smy)
 }
 \arguments{
-\item{pg_cols}{Column names of proteinGroups.txt (as read by MQDataReader)}
+\item{pg_cols}{Vector of strings: the column names of proteinGroups.txt (as read by MQDataReader, i.e. lower case, with dots instead of spaces)}
 
-\item{d_smy}{Data.frame of summary.txt (as read by MQDataReader), with columns 'experiment' and 'fc.raw.file'. Can be NULL.}
+\item{d_smy}{Data.frame of summary.txt (as read by MQDataReader; one row per Raw file), with columns 'experiment' and 'fc.raw.file'. Can be NULL.}
 }
 \value{
-Named vector of fc.raw.file's (names are 'pg_cols'). Columns which cannot be mapped to exactly one Raw file are NA.
+Named vector of strings: the fc.raw.file's (one per entry of 'pg_cols', which are the names). Columns which cannot be mapped to exactly one Raw file are NA.
 }
 \description{
 MaxQuant names the intensity columns in proteinGroups.txt by experiment, e.g. 'Intensity exp1' and 'LFQ intensity exp1'

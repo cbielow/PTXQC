@@ -178,7 +178,7 @@ theme_blank = function()
 #'
 #' @param n Number of colours
 #' @param palette Name of palette (e.g. "set1")
-#' @return character vector of colors
+#' @return Vector of strings: the colors
 #'
 brewer.pal.Safe = function(n = 3, palette = "Set1")
 {

@@ -7,15 +7,16 @@
 toMzQCList(accession, qc_names, values, unit = NULL)
 }
 \arguments{
-\item{accession}{The accession of a QC metric in the PSI-MS CV, e.g. 'MS:4000059'}
+\item{accession}{A single string: the accession of a QC metric in the PSI-MS CV, e.g. 'MS:4000059'}
 
-\item{qc_names}{Name of each entry: an fc.raw.file (for a runQuality) or a concatenation of fc.raw.files using ';' (for a setQuality)}
+\item{qc_names}{Vector of strings: the name of each entry, i.e. an fc.raw.file (for a runQuality) or a concatenation of fc.raw.files using ';' (for a setQuality)}
 
 \item{values}{The values, one for each entry in 'qc_names'. Either a vector (for single values),
-or a list (for single values, n-tuples, or tables). A table is a named list of equally long vectors (one for each column),
+or a list (for single values, n-tuples, or tables). An n-tuple is a vector of length n.
+A table is a named list of equally long vectors (one for each column),
 where names are the CV accessions of the columns, e.g. \code{list("MS:1000041" = 1:3, "UO:0000191" = c(0.2, 0.7, 0.1))}.}
 
-\item{unit}{Accession of the unit, e.g. 'UO:0000010' (second). Use NULL (default) to take the unit from the CV, or NA for no unit.}
+\item{unit}{A single string: the accession of the unit, e.g. 'UO:0000010' (second). Use NULL (default) to take the unit from the CV, or NA for no unit.}
 }
 \value{
 A named list of MzQCqualityMetric objects (names can be duplicated, if 'qc_names' contains duplicates)

@@ -13,7 +13,7 @@ brewer.pal.Safe(n = 3, palette = "Set1")
 \item{palette}{Name of palette (e.g. "set1")}
 }
 \value{
-character vector of colors
+Vector of strings: the colors
 }
 \description{
 Internally calls 'brewer.pal(n, palette)', checking 'n' beforehand.

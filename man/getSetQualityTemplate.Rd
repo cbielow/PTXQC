@@ -7,7 +7,8 @@
 getSetQualityTemplate(fc.raw.files, raw_file_mapping)
 }
 \arguments{
-\item{fc.raw.files}{Vector of runs which form the set}
+\item{fc.raw.files}{Vector of strings: the (possibly shortened) Raw file names of the runs which form the set, as in column 'fc.raw.file'
+(i.e. the 'to' column of 'raw_file_mapping')}
 
 \item{raw_file_mapping}{A data.frame with cols 'from', 'to' and maybe 'best.effort' (if shorting was unsuccessful), as e.g. obtained by a FilenameMapper$raw_file_mapping}
 }

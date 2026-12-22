@@ -7,7 +7,7 @@
 getUnitTemplate(accession)
 }
 \arguments{
-\item{accession}{The accession of a unit (usually from the UO, but some are from the PSI-MS CV, e.g. 'MS:1000040' (m/z))}
+\item{accession}{A single string: the accession of a unit (usually from the UO, but some are from the PSI-MS CV, e.g. 'MS:1000040' (m/z))}
 }
 \value{
 An MzQCcvParameter object, or NULL if the accession is unknown
