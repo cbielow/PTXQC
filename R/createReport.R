@@ -350,6 +350,7 @@ createReport = function(txt_folder = NULL,
                                      "Raw.file",
                                      "^Protein.Group.IDs$",
                                      "Contaminant",
+                                     "^reverse$", ## required to remove decoys (filter = "R")
                                      "^modifications$",
                                      numeric = "^Charge$",
                                      "modified.sequence",

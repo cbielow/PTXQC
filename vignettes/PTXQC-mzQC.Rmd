@@ -44,6 +44,7 @@ A metric of the report is exported only if the PSI-MS CV has a suitable term for
 
 The column 'PTXQC metric' names the metric of the report which the value is computed from.
 See `vignette("PTXQC-ListOfMetrics", package = "PTXQC")` for a description of these metrics.
+Decoys (reverse hits) are excluded from all metrics based on identifications.
 
 ### runQualities (one set per Raw file)
 

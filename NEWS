@@ -20,6 +20,7 @@ Glossary:
   - MS Cal-Pre/Cal-Post: repair mass errors of PSMs where MaxQuant omitted the label masses (e.g. TMT, iTRAQ or SILAC) from the theoretical m/z
           (reported as ~1e3 to 1e5 ppm), using the observed m/z of the most intense isotope peak. Previously, only MaxQuant's calibration shift was used,
           which underestimated the spread, and SILAC PSMs with less than 1000 ppm were not detected.
+  - fix: decoys (reverse hits) in evidence.txt were not removed, i.e. they were included in all metrics based on evidence.txt (and in Missed Cleavages based on msms.txt)
 
 [CRAN] v1.1.6 -- 2026/08/20
   - fix crash with MaxQuant 2.8.1 in evidence.txt (issue #147)

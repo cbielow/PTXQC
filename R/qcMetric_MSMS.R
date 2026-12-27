@@ -183,7 +183,9 @@ current study. ",
           df_any_filt = df_any[!df_any$contaminant,]
         } else if (!is.null(df_evd)) {
           if (!checkInput(c("evidence.id"), df_any)) return()
-          df_any_filt = df_any[!df_evd$contaminant[match(df_any$evidence.id, df_evd$id)], ]
+          ## PSMs not in df_evd (i.e. decoys, which were removed from evidence.txt) are removed as well
+          is_cont = df_evd$contaminant[match(df_any$evidence.id, df_evd$id)]
+          df_any_filt = df_any[!is.na(is_cont) & !is_cont, ]
         } else {
           msg_cont_removed = "(includes contaminants -- no evidence.txt read)"
           df_any_filt = df_any
