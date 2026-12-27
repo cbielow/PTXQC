@@ -999,8 +999,8 @@ qcMetric_EVD_PreCal =  setRefClass(
       "Mass accurary before calibration. Outliers are marked as such ('out-of-search-tol') using ID rate and standard deviation as additional information (if available).
 If any Raw file is flagged 'failed', increasing MaxQuant's first-search tolerance (20ppm by default, here: %1.1f ppm) might help
 to enable successful recalibration.
-A bug in MaxQuant sometimes leads to excessively high ppm mass errors (>10<sup>4</sup>) reported in the output
-data, since the mass of labels (e.g. TMT or iTRAQ) is missing from the theoretical m/z. PTXQC then adds the label mass
+A bug in MaxQuant sometimes leads to excessively high ppm mass errors (>10<sup>3</sup>) reported in the output
+data, since the mass of labels (e.g. TMT, iTRAQ or SILAC) is missing from the theoretical m/z. PTXQC then adds the label masses
 and re-computes the mass error from the observed m/z. The number of repaired PSMs is shown in the subtitle.
 PSMs which cannot be repaired are removed. Raw files where this affects most PSMs are marked as 'MQ bug'.
 

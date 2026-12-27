@@ -2,7 +2,7 @@
 % Please edit documentation in R/fcn_MQ.R
 \name{repairMassErrors}
 \alias{repairMassErrors}
-\title{Repair the mass errors of PSMs, for which MaxQuant omitted the label mass from the theoretical m/z.}
+\title{Repair the mass errors of PSMs, for which MaxQuant omitted the label masses from the theoretical m/z.}
 \usage{
 repairMassErrors(x, tol = 0.05)
 }
@@ -10,19 +10,20 @@ repairMassErrors(x, tol = 0.05)
 \item{x}{Data.frame of the affected PSMs from evidence.txt (one row per PSM), with numeric columns 'm.z', 'charge', 'mass.error..ppm.',
 'max.intensity.m.z.0' and 'uncalibrated...calibrated.m.z..ppm.' (if a column is missing, the PSMs cannot be repaired)}
 
-\item{tol}{Single number: maximal deviation (in Da) of a PSM's missing mass from a multiple of the label mass}
+\item{tol}{Single number: maximal deviation (in Da) of a PSM's missing mass from a sum of label masses}
 }
 \value{
 List with elements 'cal' and 'uncal' (numeric vectors with one value per row of 'x': the repaired calibrated and uncalibrated
-        mass errors in ppm, or NA if a PSM cannot be repaired), and 'label_mass' (a single number in Da; NA if unknown)
+        mass errors in ppm, or NA if a PSM cannot be repaired), and 'label_masses' (named numeric vector of the label masses in Da,
+        see \code{getMissingLabelMasses()}; empty if unknown)
 }
 \description{
-MaxQuant sometimes omits the mass of labels (e.g. TMT or iTRAQ) from the theoretical m/z (column 'm.z'),
-while the observed m/z includes them. This results in mass errors of about 1e5 ppm.
+MaxQuant sometimes omits the mass of labels (e.g. TMT, iTRAQ or SILAC) from the theoretical m/z (column 'm.z'),
+while the observed m/z includes them. This results in mass errors of about 1e3 to 1e5 ppm.
 The observed m/z cannot be recovered precisely from these mass errors, since MaxQuant reports them with
-only five significant digits (i.e. about +-4 ppm uncertainty). Instead, we use the (calibrated) m/z of the most intense
+only five significant digits (i.e. about +-4 ppm uncertainty at 1e5 ppm). Instead, we use the (calibrated) m/z of the most intense
 isotope peak (column 'Max intensity m/z 0' of evidence.txt, i.e. 'max.intensity.m.z.0'), shifted to the monoisotopic peak,
-and add the label mass (see \code{getMissingLabelMass()}) to the theoretical m/z.
+and add the nearest sum of label masses (see \code{getMissingLabelMasses()} and \code{nearestLabelSum()}) to the theoretical m/z.
 The uncalibrated mass error is the repaired calibrated mass error plus MaxQuant's calibration shift ('uncalibrated...calibrated.m.z..ppm.').
 }
 \details{

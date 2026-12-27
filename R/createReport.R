@@ -481,13 +481,13 @@ createReport = function(txt_folder = NULL,
     ##
     ## barplots of mass error
     ##
-    ## MQ sometimes omits the mass of labels (e.g. iTRAQ/TMT) from the theoretical m/z (and 'mass'), while the observed m/z includes it,
-    ## thus one sees >1e5 ppm in both 'uncalibrated.mass.error..ppm.' and 'mass.error..ppm.'.
+    ## MQ sometimes omits the mass of labels (e.g. iTRAQ/TMT, or SILAC) from the theoretical m/z (and 'mass'), while the observed m/z includes it,
+    ## thus one sees >1e3 ppm (SILAC) or >1e5 ppm (iTRAQ/TMT) in both 'uncalibrated.mass.error..ppm.' and 'mass.error..ppm.'.
     ## 'uncalibrated...calibrated.m.z..ppm.' is unaffected.
-    ## fixCalibration() repairs these PSMs using the observed m/z ('max.intensity.m.z.0') and the label mass.
+    ## fixCalibration() repairs these PSMs using the observed m/z ('max.intensity.m.z.0') and the label masses.
     ##
-    ## The MQ list reports one case with high ppm error (8000), where the KR.count was at fault. We cannot
-    ## reconstruct this (such PSMs are removed).
+    ## The MQ list reports one case with high ppm error (8000), where the KR.count was at fault, i.e. SILAC labels were missing
+    ## (also repaired by fixCalibration()).
     ##
     ## Also, MaxQuant will not report uncalibrated mass errors if the data are too sparse for a given Raw file.
     ## Then, 'uncalibrated.mass.error..ppm.' will be 'NaN' throughout -- but weirdly, calibrated masses will be reported.

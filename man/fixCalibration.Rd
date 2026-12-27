@@ -13,7 +13,8 @@ fixCalibration(
 }
 \arguments{
 \item{df_evd}{Data.frame of evidence.txt (one row per PSM) with columns 'fc.raw.file', 'mass.error..ppm.', 'uncalibrated.mass.error..ppm.',
-and (for repairing, see \code{repairMassErrors()}) 'm.z', 'charge', 'max.intensity.m.z.0' and 'uncalibrated...calibrated.m.z..ppm.'}
+and (for detecting affected PSMs by their missing mass, and repairing them, see \code{repairMassErrors()})
+'m.z', 'charge', 'max.intensity.m.z.0' and 'uncalibrated...calibrated.m.z..ppm.'}
 
 \item{df_idrate}{Data.frame from summary.txt, giving ID rates for each raw file (cols: "ms.ms.identified....", "fc.raw.file"). Can also be NULL.}
 
@@ -25,8 +26,10 @@ and (for repairing, see \code{repairMassErrors()}) 'm.z', 'charge', 'max.intensi
 list of data (stats, affected_raw_files (i.e. most mass errors are wrong and could not be repaired), df_evd, recal_message, recal_message_post)
 }
 \description{
-MaxQuant sometimes omits the label mass (e.g. TMT or iTRAQ) from the theoretical m/z of PSMs, and reports mass errors of
-about 1e5 ppm. These PSMs are repaired (see \code{repairMassErrors()}), or set to NA if that fails.
+MaxQuant sometimes omits label masses (e.g. TMT, iTRAQ or SILAC) from the theoretical m/z of PSMs, and reports mass errors of
+about 1e3 to 1e5 ppm. A PSM is considered affected if its (calibrated or uncalibrated) mass error is larger than 1000 ppm, or corresponds
+to more than 3 Da (since small labels, e.g. SILAC Lys4 with 4.025 Da, give less than 1000 ppm on peptides larger than 4025 Da).
+Affected PSMs are repaired (see \code{repairMassErrors()}), or set to NA if that fails.
 }
 \details{
 Returns a list of items for both diagnostics and a fixed evidence data.frame.
