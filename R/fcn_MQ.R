@@ -277,7 +277,7 @@ nearestLabelSum = function(D, L, max_labels, tol)
 #' Known labels are tested first, since their exact masses are known: the repaired mass errors are then exactly the measured mass errors.
 #'
 #' \enumerate{
-#'   \item Isobaric labels (iTRAQ, TMT, TMTpro), which have the same mass at all labeled sites.
+#'   \item Isobaric labels (iTRAQ, TMT, TMTpro, iodoTMT), which have the same mass at all labeled sites.
 #'         If several explain enough PSMs (e.g. iTRAQ8plex and TMTpro, which differ by only 0.0018 Da), the label with the
 #'         smallest median deviation is used.
 #'   \item Isotope labels (SILAC: Lys4, Lys6/Arg6, Lys8, Arg10; dimethyl: 0, 4, 8), whose mass depends on the site and the channel,
@@ -317,7 +317,8 @@ getMissingLabelMasses = function(D, tol = 0.05, min_explained = 0.9, max_labels 
 
   ## 1) isobaric labels: monoisotopic mass per labeled site
   isobaric = c(iTRAQ4plex = 144.102063, iTRAQ8plex = 304.205360, TMTzero = 224.152478, TMTduplex = 225.155833,
-               TMT = 229.162932, TMTpro_zero = 295.189592, TMTpro = 304.207146)
+               TMT = 229.162932, TMTpro_zero = 295.189592, TMTpro = 304.207146,
+               iodoTMTzero = 324.216141, iodoTMT6plex = 329.226595) ## iodoTMT: on cysteines
   fits = isobaric[sapply(isobaric, fractionExplained) >= min_explained]
   if (length(fits) > 0)
   { ## iTRAQ8plex and TMTpro differ by only 0.0018 Da: pick the label with the smallest deviations
