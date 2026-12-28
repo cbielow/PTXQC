@@ -465,8 +465,8 @@ computeMatchRTFractions = function(qMBR, qMBRSeg_Dist_inGroup)
 #' 
 #' @param df_evd  Evidence table containing calibrated retention times and sequence information.
 #' @param col_fraction Empty vector or 1-values vector giving the name of the fraction column (if existing)
-#' @return ggplot object containing the correlation tree
-#' 
+#' @return ggplot object containing the correlation tree, or NULL if there are fewer than two Raw files
+#'
 #' @import ggplot2
 #' @export
 #'
@@ -485,9 +485,11 @@ RTalignmentTree = function(df_evd, col_fraction = c())
   d_cast = reshape2::dcast(df_evd, modified.sequence + charge ~ fc.raw.file, mean, value.var = "calibrated.retention.time")
   
   head(d_cast[,-(1:2)])
-  d_cast.m = as.matrix(d_cast[,-(1:2)])
+  d_cast.m = as.matrix(d_cast[,-(1:2), drop = FALSE])
   head(d_cast.m)
-  
+  ## clustering requires at least two Raw files
+  if (ncol(d_cast.m) < 2) return(NULL)
+
   #Dissimilarity = 1 - Correlation
   #Dissimilarity = (1 - Correlation)/2
   #Dissimilarity = 1 - Abs(Correlation)

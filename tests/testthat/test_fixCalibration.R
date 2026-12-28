@@ -37,8 +37,11 @@ test_that("getMissingLabelMasses", {
   ## ... 2 x Lys4 (8.050 Da) is close to Lys8 (8.014 Da): only select Lys8 if PSMs are missing exactly Lys8
   expect_equal(PTXQC:::getMissingLabelMasses(c(K4, R6, 2 * K4, K4 + R6, K4, R6)), c(Lys4 = K4, `Lys6/Arg6` = R6))
   expect_equal(PTXQC:::getMissingLabelMasses(c(K4, R6, K8, R10, 2 * K4, K8, R10)), c(Lys4 = K4, `Lys6/Arg6` = R6, Lys8 = K8, Arg10 = R10))
+  ## iodoTMT (on cysteines)
+  expect_equal(PTXQC:::getMissingLabelMasses(c(1, 1, 2, 1) * 324.216141 + c(0.001, -0.001, 0.002, 0)), c(iodoTMTzero = 324.216141))
+  expect_equal(PTXQC:::getMissingLabelMasses(c(1, 1, 2, 1) * 329.226595 + c(0.001, -0.001, 0.002, 0)), c(iodoTMT6plex = 329.226595))
   ## unknown label: estimated from the data (most PSMs carry 2 labels)
-  expect_equal(PTXQC:::getMissingLabelMasses(c(1, 2, 2, 2, 3) * 324.216), c(estimated = 324.216))
+  expect_equal(PTXQC:::getMissingLabelMasses(c(1, 2, 2, 2, 3) * 350.123), c(estimated = 350.123))
   ## unknown isotope labels: do not estimate a fraction of them (here: 2 Da), which needs more than 4 labels per PSM
   expect_equal(PTXQC:::getMissingLabelMasses(c(rep(8, 50), rep(10, 40))), numeric(0))
   ## no common label mass

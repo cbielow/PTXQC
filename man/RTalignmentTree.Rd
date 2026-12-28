@@ -12,7 +12,7 @@ RTalignmentTree(df_evd, col_fraction = c())
 \item{col_fraction}{Empty vector or 1-values vector giving the name of the fraction column (if existing)}
 }
 \value{
-ggplot object containing the correlation tree
+ggplot object containing the correlation tree, or NULL if there are fewer than two Raw files
 }
 \description{
 This allows the user to judge which Raw files have similar corrected RT's (i.e. where aligned successfully).

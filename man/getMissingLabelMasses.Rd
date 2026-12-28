@@ -26,7 +26,7 @@ Known labels are tested first, since their exact masses are known: the repaired 
 }
 \details{
 \enumerate{
-  \item Isobaric labels (iTRAQ, TMT, TMTpro), which have the same mass at all labeled sites.
+  \item Isobaric labels (iTRAQ, TMT, TMTpro, iodoTMT), which have the same mass at all labeled sites.
         If several explain enough PSMs (e.g. iTRAQ8plex and TMTpro, which differ by only 0.0018 Da), the label with the
         smallest median deviation is used.
   \item Isotope labels (SILAC: Lys4, Lys6/Arg6, Lys8, Arg10; dimethyl: 0, 4, 8), whose mass depends on the site and the channel,

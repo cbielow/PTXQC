@@ -91,7 +91,9 @@ If the file is present but cannot be read, the program will stop.
        \itemize{
          \item "pg" (proteinGroups) [default], adds abundance index columns (*AbInd*, replacing 'intensity')
          \item "sm" (summary), splits into three row subsets (raw.file, condition, total)
-         \item "ev" (evidence), will fix empty modified.sequence cells for older MQ versions (when MBR is active)
+         \item "ev" (evidence), will fix empty modified.sequence cells for older MQ versions (when MBR is active),
+                and sets the type of all Match-between-runs transfers to 'MULTI-MATCH' (MaxQuant 2.0 also uses 'MULTI-MATCH-MSMS',
+                and MaxQuant 2.8.1 leaves the type empty)
          \item "msms_scans", will fix invalid (negative) scan event numbers
        }
        Any other value will not add/modify any columns.}

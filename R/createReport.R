@@ -361,7 +361,8 @@ createReport = function(txt_folder = NULL,
                                      numeric = "Missed\\.cleavages",
                                      "^sequence$"))
     ## contains NA if 'genuine' ID
-    ## ms.ms.count is always 0 when mtd has a number; 'type' is always "MULTI-MATCH" and ms.ms.ids is empty!
+    ## ms.ms.count is always 0 when mtd has a number; 'type' is always "MULTI-MATCH" (see readMQ(), which also maps
+    ## 'MULTI-MATCH-MSMS' (MaxQuant 2.0) and empty types (MaxQuant 2.8.1) to "MULTI-MATCH") and ms.ms.ids is empty!
     #dsub = d_evd[,c("ms.ms.count", "match.time.difference")]
     #head(dsub[is.na(dsub[,2]),])
     #sum(0==(dsub[,1]) & is.na(dsub[,2]))
