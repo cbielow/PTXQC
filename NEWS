@@ -14,7 +14,7 @@ Glossary:
 #########   CHANGELOG  ##########
 #################################
 
-[CRAN] v1.1.7 -- 2026/12/20
+[CRAN] v1.2 -- 2026/12/29
   - mzQC: export many more metrics (as runQualities and setQualities) using QC terms of the PSI-MS CV, including their units.
           See the new vignette 'mzQC Export of Metrics' (vignette("PTXQC-mzQC", package = "PTXQC")) for the full list.
   - MS Cal-Pre/Cal-Post: repair mass errors of PSMs where MaxQuant omitted the label masses (e.g. TMT, iTRAQ or SILAC) from the theoretical m/z

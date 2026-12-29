@@ -263,9 +263,15 @@ function, i.e. constant receives good score, extreme shapes are bad.</p>
 </h3>
 <div class="helpText">
 <p>MBR Alignment: First of two steps (1=align, 2=transfer) during
-Match-between-runs. This plot is based purely on real MS/MS ids.
-Ideally, RTs of identical peptides should be equal (i.e. very small
-residual RT delta) across Raw files after alignment.</p>
+Match-between-runs. This plot is based purely on genuine
+identifications, i.e. all evidence types except Match-between-runs
+transfers (e.g. ‘MULTI-MSMS’, ‘ISO-MSMS’, ‘MULTI-SECPEP’ and ‘MSMS’;
+transfers are all types containing ‘MATCH’, and the empty type). See the
+vignette ‘Input/Output data for PTXQC’,
+i.e. vignette(‘PTXQC-Input_And_Output_Data’, package = ‘PTXQC’), for all
+evidence types. Ideally, RTs of identical peptides should be equal
+(i.e. very small residual RT delta) across Raw files after
+alignment.</p>
 <p>MaxQuants RT correction is shown in blue – it should be well within
 the alignment search window (20min by default) set during MaxQuant
 configuration. The resulting residual RT delta after RT alignment
@@ -301,6 +307,14 @@ accordingly. Distinct sub-clusters should have their own color. If not,
 MaxQuant’s fraction settings should be optimized. Note that introducing
 fractions in MaxQuant will naturally lead to a clustering here (it’s
 somewhat circular).</p>
+<p>The tree is based on genuine identifications, i.e. all evidence types
+except Match-between-runs transfers (e.g. ‘MULTI-MSMS’, ‘ISO-MSMS’,
+‘MULTI-SECPEP’ and ‘MSMS’). The MBR gain plot compares the number of
+transfers (all types containing ‘MATCH’, e.g. ‘MULTI-MATCH’ and
+‘MULTI-MATCH-MSMS’, and the empty type) to the number of genuine
+identifications. See the vignette ‘Input/Output data for PTXQC’,
+i.e. vignette(‘PTXQC-Input_And_Output_Data’, package = ‘PTXQC’), for all
+evidence types.</p>
 <p>Heatmap score: none.</p>
 </div>
 <p style="text-align: right">
@@ -326,7 +340,16 @@ usually)</p>
 (good, because it has either one genuine OR a transferred ID). -
 in-group (also good, because all ID’s are very close in RT) - out-group
 (bad, spread across the RT gradient – should not be possible; a false
-ID)</p>
+ID) The allowed RT difference for ‘in-group’ is the median peak width of
+the Raw file, as computed by EVD: RT Peak Width (i.e. without type
+‘MSMS’, whose retention length is a placeholder). The groups themselves
+contain all genuine IDs, including type ‘MSMS’. Genuine IDs are all
+evidence types except transfers (e.g. ‘MULTI-MSMS’, ‘ISO-MSMS’,
+‘MULTI-SECPEP’ and ‘MSMS’), transferred IDs are all types containing
+‘MATCH’ (e.g. ‘MULTI-MATCH’ and ‘MULTI-MATCH-MSMS’), and the empty type.
+See the vignette ‘Input/Output data for PTXQC’,
+i.e. vignette(‘PTXQC-Input_And_Output_Data’, package = ‘PTXQC’), for all
+evidence types.</p>
 <p>Heatmap score [EVD: MBR ID-Transfer]: The fraction of non-out-group
 peptides (i.e. good peptides) in the middle column. This score is
 ‘pessimistic’ because if few ID’s were transferred, but all of them are
@@ -509,10 +532,12 @@ information (if available). If any Raw file is flagged ‘failed’,
 increasing MaxQuant’s first-search tolerance (20ppm by default, here:
 %1.1f ppm) might help to enable successful recalibration. A bug in
 MaxQuant sometimes leads to excessively high ppm mass errors
-(&gt;10<sup>4</sup>) reported in the output data. However, this can
-sometimes be corrected for by re-computing the delta mass error from
-other data. If this is the case, a warning (‘bugfix applied’) will be
-shown.</p>
+(&gt;10<sup>3</sup>) reported in the output data, since the mass of
+labels (e.g. TMT, iTRAQ or SILAC) is missing from the theoretical m/z.
+PTXQC then adds the label masses and re-computes the mass error from the
+observed m/z. The number of repaired PSMs is shown in the subtitle. PSMs
+which cannot be repaired are removed. Raw files where this affects most
+PSMs are marked as ‘MQ bug’.</p>
 <p>Heatmap score [EVD: MS Cal Pre (%1.1f)]: the centeredness (function
 CenteredRef) of uncalibrated masses in relation to the search window
 size.</p>
@@ -598,7 +623,15 @@ minimum LE of all its 4 channels.</p>
 is the distribution of widths of peptide elution peaks, derived from the
 evidence table. Ideally, all Raw files show a similar distribution,
 e.g. to allow for equal conditions during dynamic precursor exclusion,
-RT alignment or peptide quantification.</p>
+RT alignment or peptide quantification. Unlike all other metrics, this
+one ignores genuine identifications of type ‘MSMS’ (MS/MS
+identifications without an MS1 isotope pattern), since MaxQuant reports
+a placeholder retention length of 1 min for them. Match-between-runs
+transfers are not used either. The median peak width per Raw file is
+also used as ‘in-group’ tolerance by EVD: MBR ID-Transfer. See the
+vignette ‘Input/Output data for PTXQC’,
+i.e. vignette(‘PTXQC-Input_And_Output_Data’, package = ‘PTXQC’), for all
+evidence types.</p>
 <p>Heatmap score [EVD: RT Peak Width]: Scored using BestKS function,
 i.e. the D statistic of a Kolmogoriv-Smirnoff test.</p>
 </div>

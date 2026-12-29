@@ -36,6 +36,7 @@ If the CV lists alternative units (e.g. second or minute), you need to pass the 
   ## number of MS2 spectra for two Raw files
   PTXQC:::toMzQCList("MS:4000060", c("file A", "file B"), c(15012, 14998))
   ## missed cleavages fractions (a table) for one Raw file
-  PTXQC:::toMzQCList("MS:4000215", "file A", list(list("MS:1003044" = 0:2, "UO:0000191" = c(0.8, 0.15, 0.05))))
+  PTXQC:::toMzQCList("MS:4000215", "file A",
+                     list(list("MS:1003044" = 0:2, "UO:0000191" = c(0.8, 0.15, 0.05))))
 
 }

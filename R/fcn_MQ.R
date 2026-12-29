@@ -246,7 +246,8 @@ getFragmentErrors = function(x, recurse = 0)
 #'         or NA if 'D' is NA or no sum is within 'tol'
 #'
 #' @examples
-#'   PTXQC:::nearestLabelSum(c(8.015, 18.02, 3), L = c(Lys8 = 8.014199, Arg10 = 10.008269), max_labels = 4, tol = 0.05)
+#'   PTXQC:::nearestLabelSum(c(8.015, 18.02, 3), L = c(Lys8 = 8.014199, Arg10 = 10.008269),
+#'                           max_labels = 4, tol = 0.05)
 #'   ## 8.014199 18.022468 NA
 #'
 nearestLabelSum = function(D, L, max_labels, tol)
@@ -306,8 +307,10 @@ nearestLabelSum = function(D, L, max_labels, tol)
 #'
 #' @examples
 #'   L = 229.162932 ## TMT6plex
-#'   PTXQC:::getMissingLabelMasses(c(1, 2, 2, 3) * L + c(0.001, -0.002, 0.0005, 0.001)) ## TMT: 229.162932
-#'   PTXQC:::getMissingLabelMasses(c(8.0145, 10.0081, 18.0228, 8.0139)) ## Lys8: 8.014199, Arg10: 10.008269
+#'   ## TMT: 229.162932
+#'   PTXQC:::getMissingLabelMasses(c(1, 2, 2, 3) * L + c(0.001, -0.002, 0.0005, 0.001))
+#'   ## Lys8: 8.014199, Arg10: 10.008269
+#'   PTXQC:::getMissingLabelMasses(c(8.0145, 10.0081, 18.0228, 8.0139))
 #'
 getMissingLabelMasses = function(D, tol = 0.05, min_explained = 0.9, max_labels = 6)
 {
@@ -503,8 +506,10 @@ fixCalibration = function(df_evd, df_idrate = NULL, tolerance_sd_PCoutOfCal = 2,
 #' @return Named vector of strings: the fc.raw.file's (one per entry of 'pg_cols', which are the names). Columns which cannot be mapped to exactly one Raw file are NA.
 #'
 #' @examples
-#'   d_smy = data.frame(experiment = c("e1", "e2", "frac", "frac"), fc.raw.file = c("f1", "f2", "f3", "f4"))
-#'   PTXQC:::mapPGColumnsToRawFiles(c("intensity.e1", "lfq.intensity.e2", "intensity.frac", "intensity.l.e1"), d_smy)
+#'   d_smy = data.frame(experiment = c("e1", "e2", "frac", "frac"),
+#'                      fc.raw.file = c("f1", "f2", "f3", "f4"))
+#'   pg_cols = c("intensity.e1", "lfq.intensity.e2", "intensity.frac", "intensity.l.e1")
+#'   PTXQC:::mapPGColumnsToRawFiles(pg_cols, d_smy)
 #'   ## --> c(intensity.e1 = "f1", lfq.intensity.e2 = "f2", intensity.frac = NA, intensity.l.e1 = NA)
 #'
 mapPGColumnsToRawFiles = function(pg_cols, d_smy)

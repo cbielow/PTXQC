@@ -24,8 +24,10 @@ MaxQuant 1.4 and earlier do not report the experiment of a Raw file in summary.t
 thus no column can be mapped for these versions.
 }
 \examples{
-  d_smy = data.frame(experiment = c("e1", "e2", "frac", "frac"), fc.raw.file = c("f1", "f2", "f3", "f4"))
-  PTXQC:::mapPGColumnsToRawFiles(c("intensity.e1", "lfq.intensity.e2", "intensity.frac", "intensity.l.e1"), d_smy)
+  d_smy = data.frame(experiment = c("e1", "e2", "frac", "frac"),
+                     fc.raw.file = c("f1", "f2", "f3", "f4"))
+  pg_cols = c("intensity.e1", "lfq.intensity.e2", "intensity.frac", "intensity.l.e1")
+  PTXQC:::mapPGColumnsToRawFiles(pg_cols, d_smy)
   ## --> c(intensity.e1 = "f1", lfq.intensity.e2 = "f2", intensity.frac = NA, intensity.l.e1 = NA)
 
 }

@@ -24,7 +24,8 @@ A PSM can carry several labels (e.g. at the N-terminus and at each lysine), so t
 is a sum of label masses. For isotope labels (e.g. SILAC), the summands can differ (e.g. Lys8 and Arg10).
 }
 \examples{
-  PTXQC:::nearestLabelSum(c(8.015, 18.02, 3), L = c(Lys8 = 8.014199, Arg10 = 10.008269), max_labels = 4, tol = 0.05)
+  PTXQC:::nearestLabelSum(c(8.015, 18.02, 3), L = c(Lys8 = 8.014199, Arg10 = 10.008269),
+                          max_labels = 4, tol = 0.05)
   ## 8.014199 18.022468 NA
 
 }

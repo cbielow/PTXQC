@@ -48,7 +48,9 @@ Known labels are tested first, since their exact masses are known: the repaired 
 }
 \examples{
   L = 229.162932 ## TMT6plex
-  PTXQC:::getMissingLabelMasses(c(1, 2, 2, 3) * L + c(0.001, -0.002, 0.0005, 0.001)) ## TMT: 229.162932
-  PTXQC:::getMissingLabelMasses(c(8.0145, 10.0081, 18.0228, 8.0139)) ## Lys8: 8.014199, Arg10: 10.008269
+  ## TMT: 229.162932
+  PTXQC:::getMissingLabelMasses(c(1, 2, 2, 3) * L + c(0.001, -0.002, 0.0005, 0.001))
+  ## Lys8: 8.014199, Arg10: 10.008269
+  PTXQC:::getMissingLabelMasses(c(8.0145, 10.0081, 18.0228, 8.0139))
 
 }
