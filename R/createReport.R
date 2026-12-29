@@ -361,8 +361,9 @@ createReport = function(txt_folder = NULL,
                                      numeric = "Missed\\.cleavages",
                                      "^sequence$"))
     ## contains NA if 'genuine' ID
-    ## ms.ms.count is always 0 when mtd has a number; 'type' is always "MULTI-MATCH" (see readMQ(), which also maps
-    ## 'MULTI-MATCH-MSMS' (MaxQuant 2.0) and empty types (MaxQuant 2.8.1) to "MULTI-MATCH") and ms.ms.ids is empty!
+    ## ms.ms.count is always 0 when mtd has a number; 'type' is always "MULTI-MATCH" (see readMQ(), which maps every type
+    ## containing 'MATCH', e.g. 'MULTI-MATCH-MSMS' (MaxQuant 2.0), and empty types (MaxQuant 2.8.1) to "MULTI-MATCH") and ms.ms.ids is empty!
+    ## All other types are genuine identifications (see vignette 'PTXQC-Input_And_Output_Data').
     #dsub = d_evd[,c("ms.ms.count", "match.time.difference")]
     #head(dsub[is.na(dsub[,2]),])
     #sum(0==(dsub[,1]) & is.na(dsub[,2]))
@@ -445,6 +446,7 @@ createReport = function(txt_folder = NULL,
         ###     MBR: ID transfer
         ###
         #debug (restore data): lst_qcMetrics[["qcMetric_EVD_RTPeakWidth"]]$setData(df_evd)
+        ## median peak width per Raw file (RT Peak Width ignores type 'MSMS', whose retention length is a placeholder)
         avg_peak_width = lst_qcMetrics[["qcMetric_EVD_RTPeakWidth"]]$outData[["avg_peak_width"]]
         if (is.null(avg_peak_width)) {
           warning("RT peak width module did not run, but is required for MBR metrics. Enable it and try again or switch off MBR metrics!")

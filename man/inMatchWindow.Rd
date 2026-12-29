@@ -9,7 +9,8 @@ inMatchWindow(data, df.allowed.deltaRT)
 \arguments{
 \item{data}{A data.frame with columns 'fc.raw.file', 'rtdiff_mixed', 'rtdiff_genuine'}
 
-\item{df.allowed.deltaRT}{The allowed matching difference for each Raw file (as data.frame(fc.rawfile, m))}
+\item{df.allowed.deltaRT}{The allowed matching difference for each Raw file (as data.frame(fc.rawfile, m)),
+e.g. the median peak width per Raw file from qcMetric_EVD_RTPeakWidth (which ignores type 'MSMS')}
 }
 \value{
 A data.frame with one row for each raw.file and columns 'raw.file' and score 'withinRT' (0-1)

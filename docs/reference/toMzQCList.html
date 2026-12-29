@@ -18,7 +18,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">PTXQC</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.1.7</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.2</span>
       </span>
     </div>
 
@@ -88,21 +88,22 @@
 
 
 <dl><dt id="arg-accession">accession<a class="anchor" aria-label="anchor" href="#arg-accession"></a></dt>
-<dd><p>The accession of a QC metric in the PSI-MS CV, e.g. 'MS:4000059'</p></dd>
+<dd><p>A single string: the accession of a QC metric in the PSI-MS CV, e.g. 'MS:4000059'</p></dd>
 
 
 <dt id="arg-qc-names">qc_names<a class="anchor" aria-label="anchor" href="#arg-qc-names"></a></dt>
-<dd><p>Name of each entry: an fc.raw.file (for a runQuality) or a concatenation of fc.raw.files using ';' (for a setQuality)</p></dd>
+<dd><p>Vector of strings: the name of each entry, i.e. an fc.raw.file (for a runQuality) or a concatenation of fc.raw.files using ';' (for a setQuality)</p></dd>
 
 
 <dt id="arg-values">values<a class="anchor" aria-label="anchor" href="#arg-values"></a></dt>
 <dd><p>The values, one for each entry in 'qc_names'. Either a vector (for single values),
-or a list (for single values, n-tuples, or tables). A table is a named list of equally long vectors (one for each column),
+or a list (for single values, n-tuples, or tables). An n-tuple is a vector of length n.
+A table is a named list of equally long vectors (one for each column),
 where names are the CV accessions of the columns, e.g. <code>list("MS:1000041" = 1:3, "UO:0000191" = c(0.2, 0.7, 0.1))</code>.</p></dd>
 
 
 <dt id="arg-unit">unit<a class="anchor" aria-label="anchor" href="#arg-unit"></a></dt>
-<dd><p>Accession of the unit, e.g. 'UO:0000010' (second). Use NULL (default) to take the unit from the CV, or NA for no unit.</p></dd>
+<dd><p>A single string: the accession of the unit, e.g. 'UO:0000010' (second). Use NULL (default) to take the unit from the CV, or NA for no unit.</p></dd>
 
 </dl></div>
     <div id="value">

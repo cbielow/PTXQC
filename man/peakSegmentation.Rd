@@ -33,6 +33,7 @@ To find by how much these peak pairs differ in RT, use idTransferCheck() and inM
 
 Required columns are 'is.transferred', 'fc.raw.file', 'modified.sequence', 'charge', 'type'.
 
-Note that this function must be given MS/MS identifications of type "MULTI-MSMS" and "MSMS-MATCH".
-It will stop() otherwise.
+Note that this function must be given transfers ('is.transferred' is TRUE, i.e. type 'MULTI-MATCH'; see \code{readMQ()})
+and genuine identifications (all other types, e.g. 'MULTI-MSMS', 'ISO-MSMS', 'MSMS').
+It will stop() otherwise. See \code{vignette("PTXQC-Input_And_Output_Data", package = "PTXQC")} for all types.
 }

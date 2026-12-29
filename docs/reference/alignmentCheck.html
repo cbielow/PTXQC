@@ -18,7 +18,7 @@ e.g. a 'calibrated.retention.time' column."><!-- mathjax --><script src="https:/
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">PTXQC</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.1.7</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.2</span>
       </span>
     </div>
 
@@ -101,8 +101,10 @@ e.g. a 'calibrated.retention.time' column.</p>
     </div>
     <div id="details">
     <h2>Details</h2>
-    <p>Note that this function must be given real MS/MS identifications only (type "MULTI-MSMS")
-in order to work correctly!</p>
+    <p>Note that this function must be given genuine identifications only, i.e. no Match-between-runs transfers
+(type 'MULTI-MATCH'; see <code>readMQ()</code>, which maps all transfer types to 'MULTI-MATCH'), in order to work correctly!
+All other types (e.g. 'MULTI-MSMS', 'ISO-MSMS', 'MSMS') are genuine identifications.
+See <code><a href="../articles/PTXQC-Input_And_Output_Data.html">vignette("PTXQC-Input_And_Output_Data", package = "PTXQC")</a></code> for all types.</p>
 <p>For each peptide sequence (and charge) in the reference Raw file, this function looks up the
 already calibrated retention time difference of the same feature in all other files. For every comparison made,
 we report the RT difference. If alignment worked perfectly, the differences are very small (&lt;1 min).</p>

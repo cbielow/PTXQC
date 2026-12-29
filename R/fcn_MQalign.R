@@ -39,8 +39,10 @@ findAlignReference = function(data)
 #' The input is a data frame containing feature evidence with corrected retention times,
 #' e.g. a 'calibrated.retention.time' column.
 #'
-#' Note that this function must be given real MS/MS identifications only (type "MULTI-MSMS")
-#' in order to work correctly!
+#' Note that this function must be given genuine identifications only, i.e. no Match-between-runs transfers
+#' (type 'MULTI-MATCH'; see \code{readMQ()}, which maps all transfer types to 'MULTI-MATCH'), in order to work correctly!
+#' All other types (e.g. 'MULTI-MSMS', 'ISO-MSMS', 'MSMS') are genuine identifications.
+#' See \code{vignette("PTXQC-Input_And_Output_Data", package = "PTXQC")} for all types.
 #' 
 #' For each peptide sequence (and charge) in the reference Raw file, this function looks up the
 #' already calibrated retention time difference of the same feature in all other files. For every comparison made,
@@ -177,9 +179,10 @@ ScoreInAlignWindow = function(data, allowed.deltaRT = 1)
 #' The input is a data.frame containing feature evidence with corrected retention times,
 #' e.g. a 'calibrated.retention.time' column.
 #'
-#' Note that this function must be given MS/MS identifications of type "MULTI-MSMS" and "MSMS-MATCH".
-#' It will stop() otherwise.
-#'  
+#' Note that this function must be given transfers (type 'MULTI-MATCH'; see \code{readMQ()}, which maps all transfer types
+#' to 'MULTI-MATCH') and genuine identifications (all other types, e.g. 'MULTI-MSMS', 'ISO-MSMS', 'MSMS').
+#' It will stop() otherwise. See \code{vignette("PTXQC-Input_And_Output_Data", package = "PTXQC")} for all types.
+#'
 #' We compare for each peptide sequence (and charge) the RT difference within groups of either genuine as well as mixed pairs.
 #' For every comparison made, we report the RT span If alignment worked perfectly, the span are very small (<1 min),
 #' for the mixed group, i.e. the pairs are accidentally split 3D peaks. Alignment performance has no influence on the
@@ -198,9 +201,9 @@ idTransferCheck = function(df_evd_all) {
   if (!checkInput(c('id', 'type', 'calibrated.retention.time', 'modified.sequence', 'charge', 'fc.raw.file'), df_evd_all)) return()
  
   
-  if (!all(c("MULTI-MSMS", "MULTI-MATCH") %in% unique(df_evd_all$type)))
+  if (!any(df_evd_all$type == "MULTI-MATCH") || all(df_evd_all$type == "MULTI-MATCH"))
   {
-    stop('idTransferCheck(): scan types missing! Required: "MULTI-MSMS" and "MULTI-MATCH".')  
+    stop('idTransferCheck(): evidence types missing! Required: transfers ("MULTI-MATCH") and genuine identifications (all other types).')
   }
   
   
@@ -211,8 +214,8 @@ idTransferCheck = function(df_evd_all) {
     # unique(df_evd_all$fc.raw.file)
     # x = df_evd_all[ df_evd_all$fc.raw.file == "file 01", ]
     
-    ## genuine groups only (within this Raw file):
-    x_genuine = x[x$type=="MULTI-MSMS",]
+    ## genuine groups only (within this Raw file), i.e. all types except transfers:
+    x_genuine = x[x$type != "MULTI-MATCH",]
     rt_diffs_genuine = plyr::ddply(x_genuine, "seq_charge", 
                              function(x2) {
                                if (nrow(x2)==1) return(NULL) ## we do not want singlets
@@ -256,7 +259,8 @@ idTransferCheck = function(df_evd_all) {
 #' Returned value is between 0 (bad) and 1 (all within tolerance).
 #' 
 #' @param data A data.frame with columns 'fc.raw.file', 'rtdiff_mixed', 'rtdiff_genuine'
-#' @param df.allowed.deltaRT The allowed matching difference for each Raw file (as data.frame(fc.rawfile, m))
+#' @param df.allowed.deltaRT The allowed matching difference for each Raw file (as data.frame(fc.rawfile, m)),
+#'                           e.g. the median peak width per Raw file from qcMetric_EVD_RTPeakWidth (which ignores type 'MSMS')
 #' @return A data.frame with one row for each raw.file and columns 'raw.file' and score 'withinRT' (0-1)
 #'
 inMatchWindow = function(data, df.allowed.deltaRT)
@@ -306,9 +310,10 @@ inMatchWindow = function(data, df.allowed.deltaRT)
 #' 
 #' Required columns are 'is.transferred', 'fc.raw.file', 'modified.sequence', 'charge', 'type'.
 #'
-#' Note that this function must be given MS/MS identifications of type "MULTI-MSMS" and "MSMS-MATCH".
-#' It will stop() otherwise.
-#' 
+#' Note that this function must be given transfers ('is.transferred' is TRUE, i.e. type 'MULTI-MATCH'; see \code{readMQ()})
+#' and genuine identifications (all other types, e.g. 'MULTI-MSMS', 'ISO-MSMS', 'MSMS').
+#' It will stop() otherwise. See \code{vignette("PTXQC-Input_And_Output_Data", package = "PTXQC")} for all types.
+#'
 #' @param df_evd_all A data.frame of evidences containing the above columns
 #' @return A data.frame with one row per Raw file and 
 #'         three columns: 
@@ -320,15 +325,12 @@ peakSegmentation = function(df_evd_all)
 {
   if (!checkInput(c("is.transferred", "fc.raw.file", "modified.sequence", "charge", 'type'), df_evd_all)) return()
 
-  if (!all(c("MULTI-MSMS", "MULTI-MATCH") %in% unique(df_evd_all$type)))
+  if (!any(df_evd_all$is.transferred) || all(df_evd_all$is.transferred))
   {
-    stop('peakSegmentation(): scan types missing! Required: "MULTI-MSMS" and "MULTI-MATCH".')  
+    stop('peakSegmentation(): evidence types missing! Required: transfers ("MULTI-MATCH") and genuine identifications (all other types).')
   }
-  
+
   fc.raw.files = unique(df_evd_all$fc.raw.file)
-  
-  ## just keep "MULTI-MATCH" and "MULTI-MSMS", to keep results comparable to idTransferCheck()
-  df_evd_all = df_evd_all[df_evd_all$type %in% c("MULTI-MSMS", "MULTI-MATCH"), ]
 
   cols = c("is.transferred", "fc.raw.file", "modified.sequence", "charge")
   countSeqs = plyr::ddply(df_evd_all[, cols], cols[-1], function(x)
@@ -463,7 +465,9 @@ computeMatchRTFractions = function(qMBR, qMBRSeg_Dist_inGroup)
 #' If not, MaxQuant's fraction settings should be optimized.
 #' Note that introducing fractions in MaxQuant will naturally lead to a clustering here (it's somewhat circular).
 #' 
-#' @param df_evd  Evidence table containing calibrated retention times and sequence information.
+#' @param df_evd  Evidence table containing calibrated retention times and sequence information; genuine identifications only,
+#'                i.e. no Match-between-runs transfers (type 'MULTI-MATCH').
+#'                See \code{vignette("PTXQC-Input_And_Output_Data", package = "PTXQC")} for all types.
 #' @param col_fraction Empty vector or 1-values vector giving the name of the fraction column (if existing)
 #' @return ggplot object containing the correlation tree, or NULL if there are fewer than two Raw files
 #'

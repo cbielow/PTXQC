@@ -554,6 +554,10 @@ qcMetric_EVD_RTPeakWidth =  setRefClass(
 peptide elution peaks, derived from the evidence table. Ideally, all Raw files show a similar
 distribution, e.g. to allow for equal conditions during dynamic precursor exclusion, RT alignment or
 peptide quantification.
+Unlike all other metrics, this one ignores genuine identifications of type 'MSMS' (MS/MS identifications without an MS1 isotope pattern),
+since MaxQuant reports a placeholder retention length of 1 min for them. Match-between-runs transfers are not used either.
+The median peak width per Raw file is also used as 'in-group' tolerance by EVD: MBR ID-Transfer.
+See the vignette 'Input/Output data for PTXQC', i.e. vignette('PTXQC-Input_And_Output_Data', package = 'PTXQC'), for all evidence types.
 
 Heatmap score [EVD: RT Peak Width]: Scored using BestKS function, i.e. the D statistic of a Kolmogoriv-Smirnoff test.
 ",
@@ -562,10 +566,15 @@ Heatmap score [EVD: RT Peak Width]: Scored using BestKS function, i.e. the D sta
       ## completeness check
       if (!checkInput(c("retention.time", "retention.length", "fc.raw.file"), df_evd)) return()
 
+      ## ignore type 'MSMS' (MS/MS identification without an MS1 isotope pattern): its retention length is a placeholder (1 min).
+      ## (All other metrics, incl. the MBR metrics, use all genuine identifications, i.e. also type 'MSMS'.)
+      if ("type" %in% colnames(df_evd)) df_evd = df_evd[!(df_evd$type %in% "MSMS"), ]
+      if (nrow(df_evd) == 0) return()
+
       ## compute some summary stats before passing data to ggplot (performance issue for large experiments)
       df_evd.m.d = plyr::ddply(df_evd[,c("retention.time", "retention.length", "fc.raw.file")], "fc.raw.file", .fun = peakWidthOverTime)
       head(df_evd.m.d)
-      ## median peak width
+      ## median peak width (also used by MBR ID-Transfer as 'in-group' tolerance, see 'avg_peak_width')
       df_evd.m.d_avg = plyr::ddply(df_evd[,c("retention.length","fc.raw.file")], "fc.raw.file", .fun = function(x) {
         #fcr = as.character(x$fc.raw.file[1])
         #cat(fcr)
@@ -615,8 +624,10 @@ qcMetric_EVD_MBRAlign =  setRefClass(
   methods = list(initialize=function() {  callSuper(
     helpTextTemplate =
       "MBR Alignment: First of two steps (1=align, 2=transfer) during Match-between-runs.
-This plot is based purely on real MS/MS ids. Ideally, RTs of identical peptides should be equal (i.e. very small residual RT delta)
-across Raw files after alignment.
+This plot is based purely on genuine identifications, i.e. all evidence types except Match-between-runs transfers
+(e.g. 'MULTI-MSMS', 'ISO-MSMS', 'MULTI-SECPEP' and 'MSMS'; transfers are all types containing 'MATCH', and the empty type).
+See the vignette 'Input/Output data for PTXQC', i.e. vignette('PTXQC-Input_And_Output_Data', package = 'PTXQC'), for all evidence types.
+Ideally, RTs of identical peptides should be equal (i.e. very small residual RT delta) across Raw files after alignment.
 
 MaxQuants RT correction is shown in blue -- it should be well within the alignment search window (20min by default) set
 during MaxQuant configuration.
@@ -662,8 +673,8 @@ Heatmap score [EVD: MBR Align]: ratio of 'green' vs. 'green+red' peptides
           refRaw = refRaw[1] ## take the first
           warning(paste0("Cannot find a unique reference Raw file (files: ", paste(refRaw, collapse=", "), "). Picking the first."), immediate. = TRUE)
         }
-        ## find RT curve based on genuine 3D peaks (should be flat)
-        d_alignQ = alignmentCheck(df_evd[(df_evd$type %in% c("MULTI-MSMS")),
+        ## find RT curve based on genuine IDs, i.e. all types except transfers (should be flat)
+        d_alignQ = alignmentCheck(df_evd[df_evd$type != "MULTI-MATCH",
                                          c("calibrated.retention.time",
                                            "id", "raw.file", col_fraction, "modified.sequence", "charge")],
                                   referenceFile = refRaw)
@@ -752,6 +763,11 @@ Each peptide falls into three categories (the colors):
  - single (good, because it has either one genuine OR a transferred ID).
  - in-group (also good, because all ID's are very close in RT)
  - out-group (bad, spread across the RT gradient -- should not be possible; a false ID)
+The allowed RT difference for 'in-group' is the median peak width of the Raw file, as computed by EVD: RT Peak Width
+(i.e. without type 'MSMS', whose retention length is a placeholder). The groups themselves contain all genuine IDs, including type 'MSMS'.
+Genuine IDs are all evidence types except transfers (e.g. 'MULTI-MSMS', 'ISO-MSMS', 'MULTI-SECPEP' and 'MSMS'),
+transferred IDs are all types containing 'MATCH' (e.g. 'MULTI-MATCH' and 'MULTI-MATCH-MSMS'), and the empty type.
+See the vignette 'Input/Output data for PTXQC', i.e. vignette('PTXQC-Input_And_Output_Data', package = 'PTXQC'), for all evidence types.
 
 Heatmap score [EVD: MBR ID-Transfer]: The fraction of non-out-group peptides (i.e. good peptides) in the middle column.
 This score is 'pessimistic' because if few ID's were transferred, but all of them are bad, the score is bad, even though
@@ -780,7 +796,7 @@ provides few (and wrong) additional information, and should be disabled.
 
 
       ## Check which fraction of ID-pairs belong to the 'in-width' group.
-      ## The allowed RT delta is given in 'avg_peak_width' (estimated from global peak width for each file)
+      ## The allowed RT delta is given in 'avg_peak_width' (median peak width for each file, from EVD: RT Peak Width, i.e. without type 'MSMS')
       qMBRSeg_Dist_inGroup = inMatchWindow(qMBRSeg_Dist, df.allowed.deltaRT = avg_peak_width)
       ## puzzle together final picture
       scoreMBRMatch = computeMatchRTFractions(qMBR, qMBRSeg_Dist_inGroup)
@@ -833,6 +849,11 @@ Distinct sub-clusters should have their own color.
 If not, MaxQuant's fraction settings should be optimized.
 Note that introducing fractions in MaxQuant will naturally lead to a clustering here (it's somewhat circular).
 
+The tree is based on genuine identifications, i.e. all evidence types except Match-between-runs transfers
+(e.g. 'MULTI-MSMS', 'ISO-MSMS', 'MULTI-SECPEP' and 'MSMS'). The MBR gain plot compares the number of transfers
+(all types containing 'MATCH', e.g. 'MULTI-MATCH' and 'MULTI-MATCH-MSMS', and the empty type) to the number of genuine identifications.
+See the vignette 'Input/Output data for PTXQC', i.e. vignette('PTXQC-Input_And_Output_Data', package = 'PTXQC'), for all evidence types.
+
 Heatmap score: none.
 ",
     workerFcn = function(.self, df_evd)
@@ -850,7 +871,7 @@ Heatmap score: none.
 
       lpl = list()
       lpl[["tree"]] =
-        RTalignmentTree(df_evd[(df_evd$type %in% c("MULTI-MSMS")),
+        RTalignmentTree(df_evd[!df_evd$is.transferred,
                                c("calibrated.retention.time", "fc.raw.file", col_fraction, "modified.sequence", "charge")],
                         col_fraction = col_fraction)
 

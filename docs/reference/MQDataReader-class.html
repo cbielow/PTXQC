@@ -19,7 +19,7 @@ the internal raw file –&amp;gt; short raw file name mapping (stored in a membe
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">PTXQC</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.1.7</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.2</span>
       </span>
     </div>
 
@@ -155,7 +155,10 @@ If the file is present but cannot be read, the program will stop.</p>
      <dt><code>type</code></dt>
 <dd><p>Allowed values are:</p><ul><li><p>"pg" (proteinGroups) [default], adds abundance index columns (*AbInd*, replacing 'intensity')</p></li>
 <li><p>"sm" (summary), splits into three row subsets (raw.file, condition, total)</p></li>
-<li><p>"ev" (evidence), will fix empty modified.sequence cells for older MQ versions (when MBR is active)</p></li>
+<li><p>"ev" (evidence), will fix empty modified.sequence cells for older MQ versions (when MBR is active),
+                and sets the type of all Match-between-runs transfers to 'MULTI-MATCH', i.e. of every type containing 'MATCH'
+                (e.g. 'MULTI-MATCH-MSMS' in MaxQuant 2.0) and of the empty type (MaxQuant 2.8.1).
+                See vignette 'PTXQC-Input_And_Output_Data' for all types.</p></li>
 <li><p>"msms_scans", will fix invalid (negative) scan event numbers</p></li>
 </ul><p>Any other value will not add/modify any columns.</p></dd>
 

@@ -45,6 +45,7 @@
 <url><loc>/reference/getMetaData.html</loc></url>
 <url><loc>/reference/getMetaFilenames.html</loc></url>
 <url><loc>/reference/getMetricsObjects.html</loc></url>
+<url><loc>/reference/getMissingLabelMasses.html</loc></url>
 <url><loc>/reference/getMQPARValue.html</loc></url>
 <url><loc>/reference/getPCA.html</loc></url>
 <url><loc>/reference/getPeptideCounts.html</loc></url>
@@ -75,6 +76,7 @@
 <url><loc>/reference/mosaicize.html</loc></url>
 <url><loc>/reference/MQDataReader-class.html</loc></url>
 <url><loc>/reference/MzTabReader-class.html</loc></url>
+<url><loc>/reference/nearestLabelSum.html</loc></url>
 <url><loc>/reference/pasten.html</loc></url>
 <url><loc>/reference/pastet.html</loc></url>
 <url><loc>/reference/peakSegmentation.html</loc></url>
@@ -124,6 +126,7 @@
 <url><loc>/reference/qualUniform.html</loc></url>
 <url><loc>/reference/read.MQ.html</loc></url>
 <url><loc>/reference/renameFile.html</loc></url>
+<url><loc>/reference/repairMassErrors.html</loc></url>
 <url><loc>/reference/repEach.html</loc></url>
 <url><loc>/reference/RSD.html</loc></url>
 <url><loc>/reference/RTalignmentTree.html</loc></url>
@@ -137,6 +140,7 @@
 <url><loc>/reference/theme_blank.html</loc></url>
 <url><loc>/reference/thinOut.html</loc></url>
 <url><loc>/reference/thinOutBatch.html</loc></url>
+<url><loc>/reference/toFileURI.html</loc></url>
 <url><loc>/reference/toMzQCList.html</loc></url>
 <url><loc>/reference/wait_for_writable.html</loc></url>
 <url><loc>/reference/YAMLClass-class.html</loc></url>

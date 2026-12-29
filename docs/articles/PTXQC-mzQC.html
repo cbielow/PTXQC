@@ -32,7 +32,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">PTXQC</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.1.7</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.2</span>
       </span>
     </div>
 
@@ -96,7 +96,7 @@
                         <h4 data-toc-skip class="author">Chris Bielow <a href="mailto:chris.bielow@fu-berlin.de" class="email">chris.bielow@fu-berlin.de</a>
 </h4>
             
-            <h4 data-toc-skip class="date">2026-12-20</h4>
+            <h4 data-toc-skip class="date">2026-12-29</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/cbielow/PTXQC/blob/HEAD/vignettes/PTXQC-mzQC.Rmd" class="external-link"><code>vignettes/PTXQC-mzQC.Rmd</code></a></small>
       <div class="hidden name"><code>PTXQC-mzQC.Rmd</code></div>
@@ -156,7 +156,8 @@ metrics</a>) and the Unit Ontology.</li>
 <p>The column ‘PTXQC metric’ names the metric of the report which the
 value is computed from. See
 <code><a href="../articles/PTXQC-ListOfMetrics.html">vignette("PTXQC-ListOfMetrics", package = "PTXQC")</a></code> for a
-description of these metrics.</p>
+description of these metrics. Decoys (reverse hits) are excluded from
+all metrics based on identifications.</p>
 <div class="section level4">
 <h4 id="runqualities-one-set-per-raw-file">runQualities (one set per Raw file)<a class="anchor" aria-label="anchor" href="#runqualities-one-set-per-raw-file"></a>
 </h4>
@@ -239,8 +240,9 @@ length</td>
 <td>parts per million</td>
 <td>number</td>
 <td>EVD: MS Cal-Pre</td>
-<td>uncalibrated precursor mass error; Raw files affected by MaxQuant’s
-mass error bug, which PTXQC cannot correct, are left out</td>
+<td>uncalibrated precursor mass error; PSMs where MaxQuant omitted label
+masses (e.g. TMT or SILAC) from the theoretical m/z are repaired; Raw
+files where most PSMs cannot be repaired are left out</td>
 </tr>
 <tr class="even">
 <td>MS:4000179</td>
@@ -395,8 +397,9 @@ intensities</td>
 </table>
 <p>The column ‘mzQC input reference’ contains the names of the
 <code>inputFiles</code> (i.e. the Raw files) which the rows of the table
-belong to. If there are fewer than five Raw files, fewer principal
-components are reported.</p>
+belong to. Since n Raw files have at most n-1 informative principal
+components, fewer than five components are reported for less than six
+Raw files.</p>
 </div>
 </div>
 <div class="section level3">

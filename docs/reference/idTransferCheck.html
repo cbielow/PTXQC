@@ -18,7 +18,7 @@ e.g. a 'calibrated.retention.time' column."><!-- mathjax --><script src="https:/
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">PTXQC</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.1.7</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.2</span>
       </span>
     </div>
 
@@ -97,8 +97,9 @@ e.g. a 'calibrated.retention.time' column.</p>
     </div>
     <div id="details">
     <h2>Details</h2>
-    <p>Note that this function must be given MS/MS identifications of type "MULTI-MSMS" and "MSMS-MATCH".
-It will stop() otherwise.</p>
+    <p>Note that this function must be given transfers (type 'MULTI-MATCH'; see <code>readMQ()</code>, which maps all transfer types
+to 'MULTI-MATCH') and genuine identifications (all other types, e.g. 'MULTI-MSMS', 'ISO-MSMS', 'MSMS').
+It will stop() otherwise. See <code><a href="../articles/PTXQC-Input_And_Output_Data.html">vignette("PTXQC-Input_And_Output_Data", package = "PTXQC")</a></code> for all types.</p>
 <p>We compare for each peptide sequence (and charge) the RT difference within groups of either genuine as well as mixed pairs.
 For every comparison made, we report the RT span If alignment worked perfectly, the span are very small (&lt;1 min),
 for the mixed group, i.e. the pairs are accidentally split 3D peaks. Alignment performance has no influence on the

@@ -17,7 +17,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">PTXQC</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.1.7</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.2</span>
       </span>
     </div>
 
@@ -158,7 +158,7 @@
       </tr><tr><td>
           <p><code><a href="fixCalibration.html">fixCalibration()</a></code> </p>
         </td>
-        <td><p>Detect (and fix) MaxQuant mass recalibration columns, since they sometimes report wrong values.</p></td>
+        <td><p>Detect (and fix) wrong mass errors reported by MaxQuant, and detect Raw files which are out of calibration.</p></td>
       </tr><tr><td>
           <p><code><a href="flattenList.html">flattenList()</a></code> </p>
         </td>
@@ -203,6 +203,10 @@
           <p><code><a href="getMetricsObjects.html">getMetricsObjects()</a></code> </p>
         </td>
         <td><p>Get all currently available metrics</p></td>
+      </tr><tr><td>
+          <p><code><a href="getMissingLabelMasses.html">getMissingLabelMasses()</a></code> </p>
+        </td>
+        <td><p>Determine the label masses which MaxQuant omitted from the theoretical m/z of PSMs.</p></td>
       </tr><tr><td>
           <p><code><a href="getMQPARValue.html">getMQPARValue()</a></code> </p>
         </td>
@@ -319,6 +323,10 @@
           <p><code><a href="MzTabReader-class.html">MzTabReader-class</a></code> <code><a href="MzTabReader-class.html">MzTabReader</a></code> </p>
         </td>
         <td><p>Class to read an mzTab file and store the tables internally.</p></td>
+      </tr><tr><td>
+          <p><code><a href="nearestLabelSum.html">nearestLabelSum()</a></code> </p>
+        </td>
+        <td><p>For each missing mass, find the nearest sum of label masses.</p></td>
       </tr><tr><td>
           <p><code><a href="pasten.html">pasten()</a></code> </p>
         </td>
@@ -516,6 +524,10 @@
         </td>
         <td><p>Given a vector of (short/long) filenames, translate to the (long/short) version</p></td>
       </tr><tr><td>
+          <p><code><a href="repairMassErrors.html">repairMassErrors()</a></code> </p>
+        </td>
+        <td><p>Repair the mass errors of PSMs, for which MaxQuant omitted the label masses from the theoretical m/z.</p></td>
+      </tr><tr><td>
           <p><code><a href="repEach.html">repEach()</a></code> </p>
         </td>
         <td><p>Repeat each element x_i in X, n_i times.</p></td>
@@ -567,6 +579,10 @@
           <p><code><a href="thinOutBatch.html">thinOutBatch()</a></code> </p>
         </td>
         <td><p>Apply 'thinOut' on all subsets of a data.frame, split by a batch column</p></td>
+      </tr><tr><td>
+          <p><code><a href="toFileURI.html">toFileURI()</a></code> </p>
+        </td>
+        <td><p>Convert a file path to a 'file:///' URI, as required for the 'location' of an mzQC inputFile.</p></td>
       </tr><tr><td>
           <p><code><a href="toMzQCList.html">toMzQCList()</a></code> </p>
         </td>

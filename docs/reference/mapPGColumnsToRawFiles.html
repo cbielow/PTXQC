@@ -23,7 +23,7 @@ thus no column can be mapped for these versions."><!-- mathjax --><script src="h
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">PTXQC</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.1.7</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.2</span>
       </span>
     </div>
 
@@ -98,16 +98,16 @@ thus no column can be mapped for these versions.</p>
 
 
 <dl><dt id="arg-pg-cols">pg_cols<a class="anchor" aria-label="anchor" href="#arg-pg-cols"></a></dt>
-<dd><p>Column names of proteinGroups.txt (as read by MQDataReader)</p></dd>
+<dd><p>Vector of strings: the column names of proteinGroups.txt (as read by MQDataReader, i.e. lower case, with dots instead of spaces)</p></dd>
 
 
 <dt id="arg-d-smy">d_smy<a class="anchor" aria-label="anchor" href="#arg-d-smy"></a></dt>
-<dd><p>Data.frame of summary.txt (as read by MQDataReader), with columns 'experiment' and 'fc.raw.file'. Can be NULL.</p></dd>
+<dd><p>Data.frame of summary.txt (as read by MQDataReader; one row per Raw file), with columns 'experiment' and 'fc.raw.file'. Can be NULL.</p></dd>
 
 </dl></div>
     <div id="value">
     <h2>Value</h2>
-    <p>Named vector of fc.raw.file's (names are 'pg_cols'). Columns which cannot be mapped to exactly one Raw file are NA.</p>
+    <p>Named vector of strings: the fc.raw.file's (one per entry of 'pg_cols', which are the names). Columns which cannot be mapped to exactly one Raw file are NA.</p>
     </div>
 
     <div id="ref-examples">

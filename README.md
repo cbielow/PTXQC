@@ -10,7 +10,7 @@
 
 ### Latest changes / ChangeLog
 
-latest Release: v1.1.7 - December 2026<br>
+latest Release: v1.2 - December 2026<br>
 latest Release on CRAN: same
   
 See [NEWS][News_File] file for a version history.
