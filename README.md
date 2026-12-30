@@ -8,6 +8,8 @@
 
 **This package allows users of MaxQuant (from .txt files) and OpenMS (from mzTab files) to generate quality control reports in Html/PDF format.**
 
+Documentation website (vignettes, function reference, changelog): http://cbielow.github.io/PTXQC/
+
 ### Latest changes / ChangeLog
 
 latest Release: v1.2 - December 2026<br>
@@ -51,7 +53,7 @@ DOI: [10.1021/acs.jproteome.5b00780][JPR_paper]
 
 ### Documentation
 
-A short **overview video** on PTX-QC] can be found [here](https://youtu.be/sb-mydbNRS4). 
+A short **overview video** on PTX-QC can be found [here](https://youtu.be/sb-mydbNRS4). 
 If you want to jump to certain sections:
 
   - [Motivation for doing QC](https://youtu.be/sb-mydbNRS4?t=75)
@@ -59,8 +61,8 @@ If you want to jump to certain sections:
   - [Report Generation using Drag'n'Drop](https://youtu.be/sb-mydbNRS4?t=880)
   - [Inspecting and configuring a Report](https://youtu.be/sb-mydbNRS4?t=1043)
   
-We use [pgkdown](https://pkgdown.r-lib.org/) to create a HTML documentation, which includes the Vignettes, our function documentation etc.
-You can create the documentation locally: `pkgdown::build_site()` or visit the online-version on Github at [./docs/index.html](http://htmlpreview.github.io/?https://github.com/cbielow/PTXQC/blob/master/docs/index.html).
+We use [pkgdown](https://pkgdown.r-lib.org/) to create a HTML documentation, which includes the Vignettes, our function documentation etc.
+You can create the documentation locally: `pkgdown::build_site()` or visit the online version at http://cbielow.github.io/PTXQC/.
 
 If you do not know where to start, look at the package vignettes first.
 
