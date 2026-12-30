@@ -259,7 +259,7 @@ idTransferCheck = function(df_evd_all) {
 #' Returned value is between 0 (bad) and 1 (all within tolerance).
 #' 
 #' @param data A data.frame with columns 'fc.raw.file', 'rtdiff_mixed', 'rtdiff_genuine'
-#' @param df.allowed.deltaRT The allowed matching difference for each Raw file (as data.frame(fc.rawfile, m)),
+#' @param df.allowed.deltaRT The allowed matching difference for each Raw file, as data.frame with columns 'fc.raw.file' and 'median',
 #'                           e.g. the median peak width per Raw file from qcMetric_EVD_RTPeakWidth (which ignores type 'MSMS')
 #' @return A data.frame with one row for each raw.file and columns 'raw.file' and score 'withinRT' (0-1)
 #'
@@ -277,7 +277,7 @@ inMatchWindow = function(data, df.allowed.deltaRT)
   
   alignQC = plyr::ddply(data, "fc.raw.file", function(x) {
     # x=data[ data$fc.raw.file=="file 01",]
-    allowed.deltaRT = df.allowed.deltaRT$m[match(x$fc.raw.file[1], df.allowed.deltaRT$fc.raw.file)]
+    allowed.deltaRT = df.allowed.deltaRT$median[match(x$fc.raw.file[1], df.allowed.deltaRT$fc.raw.file)]
     
     withinRT_genuine = sum(abs(x$rtdiff_genuine) < allowed.deltaRT, na.rm = TRUE) / sum(!is.na(x$rtdiff_genuine))
     withinRT_mixed   = sum(abs(x$rtdiff_mixed) < allowed.deltaRT, na.rm = TRUE) / sum(!is.na(x$rtdiff_mixed))

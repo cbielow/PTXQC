@@ -22,7 +22,7 @@ test_that("idTransferCheck uses all genuine identifications, not only 'MULTI-MSM
   ## P5: 'MULTI-SECPEP' + 'MULTI-MSMS' is a genuine group
   expect_equal(r$rtdiff_genuine[r$seq_charge == "_P5__2"], 0.2, tolerance = 1e-6)
   ## in-group tolerance of 0.5 min: P2 is in-group, P1 is out-group
-  w = PTXQC:::inMatchWindow(r, data.frame(fc.raw.file = "file A", m = 0.5))
+  w = PTXQC:::inMatchWindow(r, data.frame(fc.raw.file = "file A", median = 0.5))
   expect_equal(w$withinRT_mixed, 0.5)
 })
 
