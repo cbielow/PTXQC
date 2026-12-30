@@ -365,6 +365,10 @@ plot_RTPeakWidth = function(data, x_lim, y_lim)
 #'   'RTdiff_in' - is the feature aligned (within 'match_tol')?
 #'   'fc.raw.file_ext' - raw file
 #' where each row represents one peptide whose RT was corrected by MaxQuant.
+#' Optional columns (for fractions, where a Raw file is compared to up to three reference Raw files):
+#'   'ref_class' - factor: which reference a peptide was compared to (e.g. 'previous fraction'); shown as shade of green/red
+#'                 (light to dark in the order of the factor levels)
+#'   'ref_fraction', 'fc.ref.file' - fraction and name of the reference Raw file; listed in the caption
 #'
 #' @param data A data.frame with columns as described above
 #' @param y_lim Plot range of y-axis
@@ -385,28 +389,68 @@ plot_RTPeakWidth = function(data, x_lim, y_lim)
 #'
 #'  plot_MBRAlign(data, c(-10, 10), "fancy subtitle", 0.7)
 #'
+#'  ## with fractions: two reference Raw files, distinguished by shade
+#'  data$ref_fraction = rep(c(1, 2), length.out = nrow(data))
+#'  data$ref_class = factor(c("previous fraction", "same fraction")[data$ref_fraction],
+#'                          levels = c("previous fraction", "same fraction", "next fraction"))
+#'  data$fc.ref.file = c("file B", "file C")[data$ref_fraction]
+#'  plot_MBRAlign(data, c(-10, 10), "fraction: neighbour comparison", 0.7)
+#'
 plot_MBRAlign = function(data, y_lim, title_sub, match_tol)
 {
   #data = evd_RT_t[ evd_RT_t$fc.raw.file == "file 13",]
+  lab_good = paste0("good (<", match_tol, "min)")
+  lab_bad = paste0("bad (>", match_tol, "min)")
+  if ("ref_class" %in% colnames(data))
+  { ## the reference Raw file of each peptide as shade of green/red (light = first level, e.g. 'previous fraction')
+    ## use all levels (not just those present), such that a shade means the same reference on every page
+    ref_levels = levels(as.factor(data$ref_class))
+    shades = function(cols) {
+      n = length(ref_levels)
+      if (n == length(cols)) return(cols)
+      if (n == 1) return(cols[2])
+      return(grDevices::colorRampPalette(cols)(n))
+    }
+    col_values = c(stats::setNames(shades(c("#74c476", "#238b45", "#005a32")), paste("green", ref_levels)),
+                   stats::setNames(shades(c("#fb6a4a", "#cb181d", "#6e000f")), paste("red", ref_levels)))
+    col_labels = stats::setNames(c(paste0(lab_good, ", ref: ", ref_levels), paste0(lab_bad, ", ref: ", ref_levels)), names(col_values))
+    data$col_key = factor(paste(data$RTdiff_in, data$ref_class), levels = names(col_values))
+    point_alpha = 0.8 ## light shades would become indistinguishable with more transparency
+    key_aes = list(size = 3, alpha = 1) ## larger legend keys, to tell the shades apart
+  } else {
+    col_values = c("green" = "green", "red" = "red")
+    col_labels = c("green" = lab_good, "red" = lab_bad)
+    data$col_key = data$RTdiff_in
+    point_alpha = 0.5
+    key_aes = list()
+  }
   p = ggplot(data, aes(x = .data$calibrated.retention.time, y = .data$retention.time.calibration)) +
         ## the MaxQuant correction (plot real data, no spline, since it can be very irregular)
         geom_line(aes(alpha = 0.7), color = "blue") +
         ## PTXQC correction
-        geom_point(aes(x = .data$calibrated.retention.time, y = .data$rtdiff, color = .data$RTdiff_in), alpha = 0.5) +
+        geom_point(aes(x = .data$calibrated.retention.time, y = .data$rtdiff, color = .data$col_key), alpha = point_alpha) +
         scale_alpha(name = 'Alignment function',
                     labels = list(expression("MaxQuant" ~ Delta*"RT")),
                     range = c(1,1)) +
         scale_colour_manual(name = expression(bold("ID pairs ("*Delta*"RT to Ref)")),
-                            values = c("green" = "green", "red" = "red"),
-                            labels=c("green" = paste0("good (<", match_tol, "min)"),
-                                     "red" = paste0("bad (>", match_tol, "min)"))) +
-        guides(colour = guide_legend(order = 2),
+                            values = col_values,
+                            labels = col_labels) +
+        guides(colour = guide_legend(order = 2, override.aes = key_aes),
                alpha = guide_legend(order = 1)) +   ## alpha-legend on top, color below
         ylim(y_lim) +
         xlab("corrected RT [min]") +
         ylab(expression(Delta*"RT [min]")) +
         facet_wrap(~ fc.raw.file_ext) +
         ggtitle("EVD: MBR - alignment", title_sub)
+  if (all(c("ref_fraction", "fc.ref.file") %in% colnames(data)))
+  { ## name the reference Raw file of each fraction
+    d_ref = unique(data[, c("ref_fraction", "fc.ref.file")])
+    d_ref = d_ref[order(d_ref$ref_fraction), ]
+    ## wrap long captions only between entries, i.e. protect the spaces within an entry (by non-breaking spaces)
+    entries = gsub(" ", "\u00A0", paste0("frc", d_ref$ref_fraction, " = ", d_ref$fc.ref.file))
+    txt_ref = paste0("Reference Raw file per fraction: ", paste(entries, collapse = ", "))
+    p = p + labs(caption = gsub("\u00A0", " ", paste(strwrap(txt_ref, width = 150), collapse = "\n")))
+  }
   #print(p)
   return(p)
 }

@@ -34,6 +34,10 @@ The input is a data.frame with columns
   'RTdiff_in' - is the feature aligned (within 'match_tol')?
   'fc.raw.file_ext' - raw file
 where each row represents one peptide whose RT was corrected by MaxQuant.
+Optional columns (for fractions, where a Raw file is compared to up to three reference Raw files):
+  'ref_class' - factor: which reference a peptide was compared to (e.g. 'previous fraction'); shown as shade of green/red
+                (light to dark in the order of the factor levels)
+  'ref_fraction', 'fc.ref.file' - fraction and name of the reference Raw file; listed in the caption
 }
 \examples{
 
@@ -44,5 +48,12 @@ where each row represents one peptide whose RT was corrected by MaxQuant.
  data$RTdiff_in = c("green", "red")[1 + (abs(data$rtdiff) > 0.7)]
 
  plot_MBRAlign(data, c(-10, 10), "fancy subtitle", 0.7)
+
+ ## with fractions: two reference Raw files, distinguished by shade
+ data$ref_fraction = rep(c(1, 2), length.out = nrow(data))
+ data$ref_class = factor(c("previous fraction", "same fraction")[data$ref_fraction],
+                         levels = c("previous fraction", "same fraction", "next fraction"))
+ data$fc.ref.file = c("file B", "file C")[data$ref_fraction]
+ plot_MBRAlign(data, c(-10, 10), "fraction: neighbour comparison", 0.7)
 
 }

@@ -33,6 +33,9 @@ A rather large change, mostly adding more mzQC metrics and fixing bugs related t
   - fix: RT Peak Width used all genuine identifications, including type 'MSMS' (MS/MS identifications without an MS1 isotope pattern),
           for which MaxQuant reports a placeholder retention length (1 min). Now, RT Peak Width ignores type 'MSMS' (as the only metric).
           This also changes MBR ID-Transfer, which uses the median peak width per Raw file as its 'in-group' tolerance.
+  - MBR Align (fractions only): each Raw file is compared to up to three reference Raw files (the first Raw file of its own and of both neighbouring fractions).
+          The plot now shows which reference each peptide was compared to by the shade of green/red (light/medium/dark: previous/same/next fraction),
+          and names the references in the caption.
   - the vignette 'Input/Output data for PTXQC' (vignette("PTXQC-Input_And_Output_Data", package = "PTXQC")) now lists all evidence types and how PTXQC uses them
 
 [CRAN] v1.1.6 -- 2026/08/20

@@ -636,6 +636,12 @@ one peptide (incl. charge). Every dot (peptide) outside an allowed residual delt
 All others are green.
 The ratio of 'green' vs. 'green+red' peptides is annotated using 'sc: ' (for 'score') in the plot subtitles. High values are better (green peptides dominate).
 
+With fractions, every Raw file is compared to the reference Raw file of its own fraction and of both neighbouring fractions
+(since MaxQuant only matches between these), where the reference of a fraction is its first Raw file.
+The shade of green/red shows which of these references a peptide was compared to (light: previous, medium: same, dark: next fraction),
+and the caption names the reference Raw file of each fraction. If the shades form separate lines, the Raw file is aligned well to one reference,
+but not to another (e.g. because the references were measured with a different LC gradient).
+
 If moving 'red' dots to the horizontal zero-line (to make them green) requires large RT shifts, then increasing the alignment
 search window might help MaxQuant to find a better alignment.
 
@@ -691,12 +697,21 @@ Heatmap score [EVD: MBR Align]: ratio of 'green' vs. 'green+red' peptides
         { ## very unusual case: reference contains no evidence -- e.g. pull-down experiment
           lpl[[1]] = ggText("EVD: RT Distance of peptides from reference after alignment", "Alignment cannot be verfied -- no data.")
         } else {
-          ## filter data (reduce PDF file size)
+          ## filter data (reduce PDF file size); separately for each reference Raw file, so that no reference hides another one
           evd_RT_t = thinOutBatch(d_alignQ,
                                   "calibrated.retention.time",
-                                  "raw.file")
+                                  c("raw.file", "refFile"))
 
           evd_RT_t$fc.raw.file = renameFile(evd_RT_t$raw.file, raw_file_mapping)
+          if (evd_has_fractions)
+          { ## each Raw file is compared to the reference (i.e. the first Raw file) of its own and of both neighbouring fractions,
+            ## i.e. to up to three reference Raw files: distinguish them by shade and name them in the caption
+            evd_RT_t$fc.ref.file = renameFile(evd_RT_t$refFile, raw_file_mapping)
+            evd_RT_t$ref_fraction = df_evd$fraction[match(evd_RT_t$refFile, df_evd$raw.file)]
+            frac_client = df_evd$fraction[match(evd_RT_t$raw.file, df_evd$raw.file)]
+            evd_RT_t$ref_class = factor(sign(evd_RT_t$ref_fraction - frac_client), levels = c(-1, 0, 1),
+                                        labels = c("previous fraction", "same fraction", "next fraction"))
+          }
 
           ## QC measure for alignment quality
           ## compute % of matches within matching boundary (1 min by default)
