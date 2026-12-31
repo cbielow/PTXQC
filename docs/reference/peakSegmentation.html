@@ -20,7 +20,7 @@ in the same charge state. This constitutes a natively split peak and is rare (95
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">PTXQC</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.1.6</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.2</span>
       </span>
     </div>
 
@@ -51,6 +51,9 @@ in the same charge state. This constitutes a natively split peak and is rare (95
     </li>
     <li>
       <a href="../articles/PTXQC-ListOfMetrics.html">List of Metrics</a>
+    </li>
+    <li>
+      <a href="../articles/PTXQC-mzQC.html">mzQC Export of Metrics</a>
     </li>
   </ul></li>
       </ul><ul class="nav navbar-nav navbar-right"><li>
@@ -109,8 +112,9 @@ In most cases, the RT is too far off to be a split peak. It's rather a lucky hit
 and thus the intensity is random.
 To find by how much these peak pairs differ in RT, use idTransferCheck() and inMatchWindow().</p>
 <p>Required columns are 'is.transferred', 'fc.raw.file', 'modified.sequence', 'charge', 'type'.</p>
-<p>Note that this function must be given MS/MS identifications of type "MULTI-MSMS" and "MSMS-MATCH".
-It will stop() otherwise.</p>
+<p>Note that this function must be given transfers ('is.transferred' is TRUE, i.e. type 'MULTI-MATCH'; see <code>readMQ()</code>)
+and genuine identifications (all other types, e.g. 'MULTI-MSMS', 'ISO-MSMS', 'MSMS').
+It will stop() otherwise. See <code><a href="../articles/PTXQC-Input_And_Output_Data.html">vignette("PTXQC-Input_And_Output_Data", package = "PTXQC")</a></code> for all types.</p>
     </div>
 
   </div>

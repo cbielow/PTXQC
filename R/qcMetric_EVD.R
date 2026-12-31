@@ -529,7 +529,10 @@ Heatmap score [EVD: Pep Count (>%1.0f)]: Linear scoring from zero. Reaching or e
       qc_pepc[,cname] = qualLinThresh(qc_pepc$genuineAll, thresh_pepCount)
       qcScore = qc_pepc[, c("fc.raw.file", cname)]
 
-      return(list(plots = lpl, qcScores = qcScore))
+      ## add mzQC metric: modified sequences identified by MS/MS (i.e. without MBR) = peptidoforms
+      mzqc = toMzQCList("MS:1003250", qc_pepc$fc.raw.file, qc_pepc$genuineAll) # count of identified peptidoforms
+
+      return(list(plots = lpl, qcScores = qcScore, mzQC = mzqc))
     },
     qcCat = 'general',
     qcName = "EVD:~Peptide~Count~(\">%1.0f\")",
@@ -551,6 +554,10 @@ qcMetric_EVD_RTPeakWidth =  setRefClass(
 peptide elution peaks, derived from the evidence table. Ideally, all Raw files show a similar
 distribution, e.g. to allow for equal conditions during dynamic precursor exclusion, RT alignment or
 peptide quantification.
+Unlike all other metrics, this one ignores genuine identifications of type 'MSMS' (MS/MS identifications without an MS1 isotope pattern),
+since MaxQuant reports a placeholder retention length of 1 min for them. Match-between-runs transfers are not used either.
+The median peak width per Raw file is also used as 'in-group' tolerance by EVD: MBR ID-Transfer.
+See the vignette 'Input/Output data for PTXQC', i.e. vignette('PTXQC-Input_And_Output_Data', package = 'PTXQC'), for all evidence types.
 
 Heatmap score [EVD: RT Peak Width]: Scored using BestKS function, i.e. the D statistic of a Kolmogoriv-Smirnoff test.
 ",
@@ -559,10 +566,15 @@ Heatmap score [EVD: RT Peak Width]: Scored using BestKS function, i.e. the D sta
       ## completeness check
       if (!checkInput(c("retention.time", "retention.length", "fc.raw.file"), df_evd)) return()
 
+      ## ignore type 'MSMS' (MS/MS identification without an MS1 isotope pattern): its retention length is a placeholder (1 min).
+      ## (All other metrics, incl. the MBR metrics, use all genuine identifications, i.e. also type 'MSMS'.)
+      if ("type" %in% colnames(df_evd)) df_evd = df_evd[!(df_evd$type %in% "MSMS"), ]
+      if (nrow(df_evd) == 0) return()
+
       ## compute some summary stats before passing data to ggplot (performance issue for large experiments)
       df_evd.m.d = plyr::ddply(df_evd[,c("retention.time", "retention.length", "fc.raw.file")], "fc.raw.file", .fun = peakWidthOverTime)
       head(df_evd.m.d)
-      ## median peak width
+      ## median peak width (also used by MBR ID-Transfer as 'in-group' tolerance, see 'avg_peak_width')
       df_evd.m.d_avg = plyr::ddply(df_evd[,c("retention.length","fc.raw.file")], "fc.raw.file", .fun = function(x) {
         #fcr = as.character(x$fc.raw.file[1])
         #cat(fcr)
@@ -612,8 +624,10 @@ qcMetric_EVD_MBRAlign =  setRefClass(
   methods = list(initialize=function() {  callSuper(
     helpTextTemplate =
       "MBR Alignment: First of two steps (1=align, 2=transfer) during Match-between-runs.
-This plot is based purely on real MS/MS ids. Ideally, RTs of identical peptides should be equal (i.e. very small residual RT delta)
-across Raw files after alignment.
+This plot is based purely on genuine identifications, i.e. all evidence types except Match-between-runs transfers
+(e.g. 'MULTI-MSMS', 'ISO-MSMS', 'MULTI-SECPEP' and 'MSMS'; transfers are all types containing 'MATCH', and the empty type).
+See the vignette 'Input/Output data for PTXQC', i.e. vignette('PTXQC-Input_And_Output_Data', package = 'PTXQC'), for all evidence types.
+Ideally, RTs of identical peptides should be equal (i.e. very small residual RT delta) across Raw files after alignment.
 
 MaxQuants RT correction is shown in blue -- it should be well within the alignment search window (20min by default) set
 during MaxQuant configuration.
@@ -621,6 +635,12 @@ The resulting residual RT delta after RT alignment (compared to a reference Raw 
 one peptide (incl. charge). Every dot (peptide) outside an allowed residual delta RT (1min by default) is colored red.
 All others are green.
 The ratio of 'green' vs. 'green+red' peptides is annotated using 'sc: ' (for 'score') in the plot subtitles. High values are better (green peptides dominate).
+
+With fractions, every Raw file is compared to the reference Raw file of its own fraction and of both neighbouring fractions
+(since MaxQuant only matches between these), where the reference of a fraction is its first Raw file.
+The shade of green/red shows which of these references a peptide was compared to (light: previous, medium: same, dark: next fraction),
+and the caption names the reference Raw file of each fraction. If the shades form separate lines, the Raw file is aligned well to one reference,
+but not to another (e.g. because the references were measured with a different LC gradient).
 
 If moving 'red' dots to the horizontal zero-line (to make them green) requires large RT shifts, then increasing the alignment
 search window might help MaxQuant to find a better alignment.
@@ -659,8 +679,8 @@ Heatmap score [EVD: MBR Align]: ratio of 'green' vs. 'green+red' peptides
           refRaw = refRaw[1] ## take the first
           warning(paste0("Cannot find a unique reference Raw file (files: ", paste(refRaw, collapse=", "), "). Picking the first."), immediate. = TRUE)
         }
-        ## find RT curve based on genuine 3D peaks (should be flat)
-        d_alignQ = alignmentCheck(df_evd[(df_evd$type %in% c("MULTI-MSMS")),
+        ## find RT curve based on genuine IDs, i.e. all types except transfers (should be flat)
+        d_alignQ = alignmentCheck(df_evd[df_evd$type != "MULTI-MATCH",
                                          c("calibrated.retention.time",
                                            "id", "raw.file", col_fraction, "modified.sequence", "charge")],
                                   referenceFile = refRaw)
@@ -677,12 +697,21 @@ Heatmap score [EVD: MBR Align]: ratio of 'green' vs. 'green+red' peptides
         { ## very unusual case: reference contains no evidence -- e.g. pull-down experiment
           lpl[[1]] = ggText("EVD: RT Distance of peptides from reference after alignment", "Alignment cannot be verfied -- no data.")
         } else {
-          ## filter data (reduce PDF file size)
+          ## filter data (reduce PDF file size); separately for each reference Raw file, so that no reference hides another one
           evd_RT_t = thinOutBatch(d_alignQ,
                                   "calibrated.retention.time",
-                                  "raw.file")
+                                  c("raw.file", "refFile"))
 
           evd_RT_t$fc.raw.file = renameFile(evd_RT_t$raw.file, raw_file_mapping)
+          if (evd_has_fractions)
+          { ## each Raw file is compared to the reference (i.e. the first Raw file) of its own and of both neighbouring fractions,
+            ## i.e. to up to three reference Raw files: distinguish them by shade and name them in the caption
+            evd_RT_t$fc.ref.file = renameFile(evd_RT_t$refFile, raw_file_mapping)
+            evd_RT_t$ref_fraction = df_evd$fraction[match(evd_RT_t$refFile, df_evd$raw.file)]
+            frac_client = df_evd$fraction[match(evd_RT_t$raw.file, df_evd$raw.file)]
+            evd_RT_t$ref_class = factor(sign(evd_RT_t$ref_fraction - frac_client), levels = c(-1, 0, 1),
+                                        labels = c("previous fraction", "same fraction", "next fraction"))
+          }
 
           ## QC measure for alignment quality
           ## compute % of matches within matching boundary (1 min by default)
@@ -749,6 +778,11 @@ Each peptide falls into three categories (the colors):
  - single (good, because it has either one genuine OR a transferred ID).
  - in-group (also good, because all ID's are very close in RT)
  - out-group (bad, spread across the RT gradient -- should not be possible; a false ID)
+The allowed RT difference for 'in-group' is the median peak width of the Raw file, as computed by EVD: RT Peak Width
+(i.e. without type 'MSMS', whose retention length is a placeholder). The groups themselves contain all genuine IDs, including type 'MSMS'.
+Genuine IDs are all evidence types except transfers (e.g. 'MULTI-MSMS', 'ISO-MSMS', 'MULTI-SECPEP' and 'MSMS'),
+transferred IDs are all types containing 'MATCH' (e.g. 'MULTI-MATCH' and 'MULTI-MATCH-MSMS'), and the empty type.
+See the vignette 'Input/Output data for PTXQC', i.e. vignette('PTXQC-Input_And_Output_Data', package = 'PTXQC'), for all evidence types.
 
 Heatmap score [EVD: MBR ID-Transfer]: The fraction of non-out-group peptides (i.e. good peptides) in the middle column.
 This score is 'pessimistic' because if few ID's were transferred, but all of them are bad, the score is bad, even though
@@ -777,7 +811,7 @@ provides few (and wrong) additional information, and should be disabled.
 
 
       ## Check which fraction of ID-pairs belong to the 'in-width' group.
-      ## The allowed RT delta is given in 'avg_peak_width' (estimated from global peak width for each file)
+      ## The allowed RT delta is given in 'avg_peak_width' (median peak width for each file, from EVD: RT Peak Width, i.e. without type 'MSMS')
       qMBRSeg_Dist_inGroup = inMatchWindow(qMBRSeg_Dist, df.allowed.deltaRT = avg_peak_width)
       ## puzzle together final picture
       scoreMBRMatch = computeMatchRTFractions(qMBR, qMBRSeg_Dist_inGroup)
@@ -830,6 +864,11 @@ Distinct sub-clusters should have their own color.
 If not, MaxQuant's fraction settings should be optimized.
 Note that introducing fractions in MaxQuant will naturally lead to a clustering here (it's somewhat circular).
 
+The tree is based on genuine identifications, i.e. all evidence types except Match-between-runs transfers
+(e.g. 'MULTI-MSMS', 'ISO-MSMS', 'MULTI-SECPEP' and 'MSMS'). The MBR gain plot compares the number of transfers
+(all types containing 'MATCH', e.g. 'MULTI-MATCH' and 'MULTI-MATCH-MSMS', and the empty type) to the number of genuine identifications.
+See the vignette 'Input/Output data for PTXQC', i.e. vignette('PTXQC-Input_And_Output_Data', package = 'PTXQC'), for all evidence types.
+
 Heatmap score: none.
 ",
     workerFcn = function(.self, df_evd)
@@ -847,7 +886,7 @@ Heatmap score: none.
 
       lpl = list()
       lpl[["tree"]] =
-        RTalignmentTree(df_evd[(df_evd$type %in% c("MULTI-MSMS")),
+        RTalignmentTree(df_evd[!df_evd$is.transferred,
                                c("calibrated.retention.time", "fc.raw.file", col_fraction, "modified.sequence", "charge")],
                         col_fraction = col_fraction)
 
@@ -905,7 +944,17 @@ Heatmap score [EVD: Charge]: Deviation of the charge 2 proportion from a represe
       qc_charge = plyr::ddply(df_evd[!df_evd$is.transferred, c("charge",  "fc.raw.file")], "fc.raw.file", function(x) data.frame(c = (sum(x$charge==2)/nrow(x))))
       qc_charge[, .self$qcName] = qualMedianDist(qc_charge$c)
 
-      return(list(plots = lpl, qcScores = qc_charge[, c("fc.raw.file", .self$qcName)]))
+      ## mzQC: each (genuine) evidence is an identified quantification data point (i.e. a 3D-peak)
+      evd_by_raw = split(df_evd$charge[!df_evd$is.transferred], as.character(df_evd$fc.raw.file[!df_evd$is.transferred]))
+      charge_fractions = lapply(evd_by_raw, function(charges) {
+        tbl = table(charges)
+        list("MS:1000041" = as.integer(names(tbl)), ## charge state
+             "UO:0000191" = as.numeric(tbl) / sum(tbl)) ## fraction
+      })
+      mzqc = c(toMzQCList("MS:4000103", names(evd_by_raw), sapply(evd_by_raw, length)), # number of identified quantification data points
+               toMzQCList("MS:4000208", names(evd_by_raw), charge_fractions)) # identified quantification data points charges fractions
+
+      return(list(plots = lpl, qcScores = qc_charge[, c("fc.raw.file", .self$qcName)], mzQC = mzqc))
     },
     qcCat = "prep",
     qcName = "EVD:~Charge",
@@ -951,7 +1000,20 @@ Heatmap score [EVD: ID rate over RT]: Scored using 'Uniform' scoring function, i
                       function(x) data.frame(metric = qualUniform(na.omit(x$retention.time))))
       colnames(qcScore)[colnames(qcScore)=="metric"] = .self$qcName
 
-      return(list(plots = lpl, qcScores = qcScore))
+      ## mzQC: RT period (in seconds) of the middle 50% of identifications, and the ID rate within this period
+      ##       (only evidence identified by MS/MS, i.e. without MBR transfers, as for MS:4000103)
+      df_evd_genuine = df_evd
+      if ("is.transferred" %in% colnames(df_evd)) df_evd_genuine = df_evd[!df_evd$is.transferred, ]
+      rt_iqr = plyr::ddply(df_evd_genuine[, c("retention.time",  "fc.raw.file")], "fc.raw.file", function(x) {
+        q = quantile(x$retention.time, probs = c(0.25, 0.75), na.rm = TRUE)
+        period_s = unname(diff(q)) * 60 ## minutes to seconds
+        id_count = sum(x$retention.time >= q[1] & x$retention.time <= q[2], na.rm = TRUE)
+        return(data.frame(period_s = period_s, rate = id_count / period_s)) ## rate might be Inf (skipped in mzQC)
+      })
+      mzqc = c(toMzQCList("MS:4000153", rt_iqr$fc.raw.file, rt_iqr$period_s), # interquartile RT period for identified quantification data points
+               toMzQCList("MS:4000154", rt_iqr$fc.raw.file, rt_iqr$rate))     # rate of the interquartile RT period for identified quantification data points
+
+      return(list(plots = lpl, qcScores = qcScore, mzQC = mzqc))
     },
     qcCat = "LC",
     qcName = "EVD:~ID~rate~over~RT",
@@ -973,9 +1035,10 @@ qcMetric_EVD_PreCal =  setRefClass(
       "Mass accurary before calibration. Outliers are marked as such ('out-of-search-tol') using ID rate and standard deviation as additional information (if available).
 If any Raw file is flagged 'failed', increasing MaxQuant's first-search tolerance (20ppm by default, here: %1.1f ppm) might help
 to enable successful recalibration.
-A bug in MaxQuant sometimes leads to excessively high ppm mass errors (>10<sup>4</sup>) reported in the output
-data. However, this can sometimes be corrected for by re-computing the delta mass error from other data. If this is
-the case, a warning ('bugfix applied') will be shown.
+A bug in MaxQuant sometimes leads to excessively high ppm mass errors (>10<sup>3</sup>) reported in the output
+data, since the mass of labels (e.g. TMT, iTRAQ or SILAC) is missing from the theoretical m/z. PTXQC then adds the label masses
+and re-computes the mass error from the observed m/z. The number of repaired PSMs is shown in the subtitle.
+PSMs which cannot be repaired are removed. Raw files where this affects most PSMs are marked as 'MQ bug'.
 
 Heatmap score [EVD: MS Cal Pre (%1.1f)]: the centeredness (function CenteredRef) of uncalibrated masses in relation to the search window size.
 ",
@@ -1025,8 +1088,16 @@ Heatmap score [EVD: MS Cal Pre (%1.1f)]: the centeredness (function CenteredRef)
       cname = sprintf(.self$qcName, tolerance_pc_ppm)
       colnames(qc_MS1deCal) = c("fc.raw.file", cname)
 
+      ## mzQC: the observed (i.e. uncalibrated) precursor mass errors, as measured by the instrument
+      ## (skip Raw files where the MaxQuant mass error bug could not be fixed, since their values are wrong)
+      raw_unfixable = fix_cal$stats$fc.raw.file[fix_cal$stats$hasMassErrorBug_unfixable]
+      df_ppm = fix_cal$df_evd[!(fix_cal$df_evd$fc.raw.file %in% raw_unfixable), ]
+      ppm_by_raw = lapply(split(df_ppm$uncalibrated.mass.error..ppm., as.character(df_ppm$fc.raw.file)), function(x) x[is.finite(x)])
+      mzqc = c(toMzQCList("MS:4000178", names(ppm_by_raw), lapply(ppm_by_raw, mean)), # precursor ppm deviation mean
+               toMzQCList("MS:4000179", names(ppm_by_raw), lapply(ppm_by_raw, sd)),   # precursor ppm deviation sigma
+               toMzQCList("MS:4000206", names(ppm_by_raw), lapply(ppm_by_raw, quantile, probs = c(0.25, 0.5, 0.75)))) # precursor ppm deviation distribution
 
-      return(list(plots = lpl, qcScores = qc_MS1deCal))
+      return(list(plots = lpl, qcScores = qc_MS1deCal, mzQC = mzqc))
     },
     qcCat = "MS",
     qcName = "EVD:~MS~Cal-Pre~(%1.1f)",
@@ -1076,8 +1147,8 @@ Heatmap score [EVD: MS Cal-Post]: The variance and centeredness around zero of t
                              val = sapply(1:nrow(obs_par), function(x) qualGaussDev(obs_par$mu[x], obs_par$sd[x])))
       ## if we suspect out-of-calibration, give lowest score
       qc_MS1Cal$val[qc_MS1Cal$fc.raw.file %in% fix_cal$stats$fc.raw.file[ fix_cal$stats$outOfCal ]] = 0
-      ## MQ mass bugfix will not work for postCalibration, since values are always too low
-      qc_MS1Cal$val[qc_MS1Cal$fc.raw.file %in% fix_cal$stats$fc.raw.file[ fix_cal$stats$hasMassErrorBug ]] = HEATMAP_NA_VALUE
+      ## Raw files where most mass errors are wrong (MQ bug) and could not be repaired
+      qc_MS1Cal$val[qc_MS1Cal$fc.raw.file %in% fix_cal$stats$fc.raw.file[ fix_cal$stats$hasMassErrorBug_unfixable ]] = HEATMAP_NA_VALUE
       colnames(qc_MS1Cal)[colnames(qc_MS1Cal) == "val"] = .self$qcName
 
       return(list(plots = lpl, qcScores = qc_MS1Cal))
@@ -1171,7 +1242,16 @@ Heatmap score [EVD: Contaminants]: as fraction of summed intensity with 0 = samp
       )
       colnames(qc_cont)[colnames(qc_cont) == "val"] = .self$qcName
 
-      return(list(plots = lpl, qcScores = qc_cont))
+      ## mzQC: fraction of contaminant intensity (only if contaminants were found, i.e. a contaminant DB was searched)
+      mzqc = list()
+      if (!is.null(cont.top5.names))
+      {
+        cont_frac = plyr::ddply(df_evd[, c("intensity", "contaminant", "fc.raw.file")], "fc.raw.file", function(x)
+          data.frame(frac = sum(as.numeric(x$intensity[x$contaminant]), na.rm = TRUE) / sum(as.numeric(x$intensity), na.rm = TRUE)))
+        mzqc = toMzQCList("MS:4000177", cont_frac$fc.raw.file, cont_frac$frac) # contaminant protein abundance fraction
+      }
+
+      return(list(plots = lpl, qcScores = qc_cont, mzQC = mzqc))
     },
     qcCat = "Prep",
     qcName = "EVD:~Contaminants",

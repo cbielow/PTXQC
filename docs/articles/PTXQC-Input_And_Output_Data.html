@@ -32,7 +32,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">PTXQC</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.1.6</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.2</span>
       </span>
     </div>
 
@@ -66,6 +66,9 @@
     <li>
       <a href="../articles/PTXQC-ListOfMetrics.html">List of Metrics</a>
     </li>
+    <li>
+      <a href="../articles/PTXQC-mzQC.html">mzQC Export of Metrics</a>
+    </li>
   </ul>
 </li>
       </ul>
@@ -93,7 +96,7 @@
                         <h4 data-toc-skip class="author">Chris Bielow <a href="mailto:chris.bielow@fu-berlin.de" class="email">chris.bielow@fu-berlin.de</a>
 </h4>
             
-            <h4 data-toc-skip class="date">2026-08-21</h4>
+            <h4 data-toc-skip class="date">2026-12-30</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/cbielow/PTXQC/blob/HEAD/vignettes/PTXQC-Input_And_Output_Data.Rmd" class="external-link"><code>vignettes/PTXQC-Input_And_Output_Data.Rmd</code></a></small>
       <div class="hidden name"><code>PTXQC-Input_And_Output_Data.Rmd</code></div>
@@ -139,6 +142,113 @@ vignette</p>
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"PTXQC-CustomizeReport"</span>, package <span class="op">=</span> <span class="st">"PTXQC"</span><span class="op">)</span></span></code></pre></div>
 <p>for details. Alternatively (for .txt input), you can rename any .txt
 file you want PTXQC to ignore.</p>
+<div class="section level4">
+<h4 id="evidence-types-maxquant-evidence-txt">Evidence types (MaxQuant evidence.txt)<a class="anchor" aria-label="anchor" href="#evidence-types-maxquant-evidence-txt"></a>
+</h4>
+<p>Each row of MaxQuant’s evidence.txt has a <code>Type</code>, which
+tells how the peptide feature was identified. PTXQC uses it to tell
+genuine identifications (by an MS/MS spectrum in this Raw file) from
+Match-between-runs (MBR) transfers:</p>
+<ul>
+<li>
+<strong>Transfers:</strong> every type containing ‘MATCH’, and the
+empty type. When reading evidence.txt, PTXQC renames all of them to
+<code>MULTI-MATCH</code>.</li>
+<li>
+<strong>Genuine identifications:</strong> all other types.</li>
+</ul>
+<p>Most metrics based on evidence.txt use genuine identifications only.
+Transfers are used by the MBR metrics (which compare them to the genuine
+identifications), and shown separately in the peptide and protein
+counts.</p>
+<table class="table">
+<colgroup>
+<col width="25%">
+<col width="25%">
+<col width="25%">
+<col width="25%">
+</colgroup>
+<thead><tr class="header">
+<th>Type</th>
+<th>MaxQuant versions</th>
+<th>Meaning</th>
+<th>PTXQC uses it as</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>MSMS</code></td>
+<td>all</td>
+<td>MS/MS identification without an assigned MS1 isotope pattern; it has
+no intensity, and its retention length is a placeholder (1 min)</td>
+<td>genuine (used by all metrics except RT Peak Width)</td>
+</tr>
+<tr class="even">
+<td><code>ISO-MSMS</code></td>
+<td>1.0 – 2.0</td>
+<td>MS1 isotope cluster identified by MS/MS; mostly found in SILAC data,
+if no labeling partner was found</td>
+<td>genuine</td>
+</tr>
+<tr class="odd">
+<td><code>MULTI-MSMS</code></td>
+<td>1.2 – 2.8</td>
+<td>MS1 labeling cluster identified by MS/MS; label-free data uses this
+type (timsTOF data: <code>TIMS-MULTI-MSMS</code>)</td>
+<td>genuine</td>
+</tr>
+<tr class="even">
+<td><code>MULTI-SECPEP</code></td>
+<td>1.2 – 2.8</td>
+<td>MS1 labeling cluster identified by MS/MS as second peptide
+(i.e. from a co-fragmented precursor)</td>
+<td>genuine</td>
+</tr>
+<tr class="odd">
+<td><code>SILAC-MSMS</code></td>
+<td>1.0</td>
+<td>not documented; probably a SILAC labeling cluster identified by
+MS/MS (the predecessor of <code>MULTI-MSMS</code>)</td>
+<td>genuine</td>
+</tr>
+<tr class="even">
+<td><code>TIMS-MULTI-MSMS</code></td>
+<td>1.6 (timsTOF)</td>
+<td>not documented; a peptide identified by MS/MS in timsTOF data (used
+instead of <code>MULTI-MSMS</code>)</td>
+<td>genuine</td>
+</tr>
+<tr class="odd">
+<td><code>MULTI-MATCH</code></td>
+<td>1.2 – 2.0</td>
+<td>MS1 labeling cluster identified by matching between runs</td>
+<td>transfer</td>
+</tr>
+<tr class="even">
+<td><code>MULTI-MATCH-MSMS</code></td>
+<td>2.0</td>
+<td>not documented; a transfer onto an MS1 feature which was fragmented,
+but whose MS/MS spectrum was not identified</td>
+<td>transfer</td>
+</tr>
+<tr class="odd">
+<td>(empty)</td>
+<td>2.8</td>
+<td>not documented; a transfer</td>
+<td>transfer</td>
+</tr>
+</tbody>
+</table>
+<p>The MaxQuant versions are those in which PTXQC’s test data contains
+the type; other versions may use them as well. MaxQuant’s documentation
+of the output tables describes only <code>MSMS</code>,
+<code>ISO-MSMS</code>, <code>MULTI-MSMS</code>,
+<code>MULTI-SECPEP</code> and <code>MULTI-MATCH</code> (and notes that
+for label-free data there is no difference between ‘MULTI’ and ‘ISO’).
+The meaning of the other types was inferred from the data.</p>
+<p>For mzTab input, PTXQC sets the type of identified PSMs to
+<code>MULTI-MSMS</code>, and of transferred features to
+<code>MULTI-MATCH</code>.</p>
+</div>
 </div>
 <div class="section level3">
 <h3 id="output">Output<a class="anchor" aria-label="anchor" href="#output"></a>
@@ -159,6 +269,9 @@ heatmap)</li>
 naming of Raw files in the report)</li>
 <li>
 <code>report_v0XXX.yaml</code> (the configuration file)</li>
+<li>
+<code>report_vXXX.mzQC</code> (metrics in mzQC format; see
+<code><a href="../articles/PTXQC-mzQC.html">vignette("PTXQC-mzQC", package = "PTXQC")</a></code>)</li>
 </ul>
 <p>The YAML configuration file is created the first time you run PTXQC
 on a txt-folder or mzTab file. Customize it as you see fit.</p>

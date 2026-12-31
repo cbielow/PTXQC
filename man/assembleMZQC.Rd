@@ -7,7 +7,7 @@
 assembleMZQC(lst_qcMetrics, raw_file_mapping)
 }
 \arguments{
-\item{lst_qcMetrics}{A list of qcMetric objects which have their mzQC member populated with "MzQCrunQuality" and/or "MzQCsetQuality" objects}
+\item{lst_qcMetrics}{A list of qcMetric objects which have their mzQC member populated with "MzQCqualityMetric" objects (see qcMetric)}
 
 \item{raw_file_mapping}{A data.frame with cols 'from', to' and maybe 'best.effort' (if shorting was unsuccessful), as e.g. obtained by a FilenameMapper$raw_file_mapping}
 }
@@ -15,5 +15,6 @@ assembleMZQC(lst_qcMetrics, raw_file_mapping)
 An MzQCmzQC object (root object of an mzQC document)
 }
 \description{
-Collects all 'mzQC' members from each entry in lst_qcMetrics and stores them in an overall mzQC object, which can be written to disk (see writeMZQC()) or augmented otherwise
+Metrics named by an fc.raw.file are added to the runQuality of this Raw file. Metrics named by a concatenation of fc.raw.files
+(using ';') are added to the setQuality of these Raw files (all metrics with the same name end up in the same setQuality).
 }

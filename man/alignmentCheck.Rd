@@ -19,8 +19,10 @@ The input is a data frame containing feature evidence with corrected retention t
 e.g. a 'calibrated.retention.time' column.
 }
 \details{
-Note that this function must be given real MS/MS identifications only (type "MULTI-MSMS")
-in order to work correctly!
+Note that this function must be given genuine identifications only, i.e. no Match-between-runs transfers
+(type 'MULTI-MATCH'; see \code{readMQ()}, which maps all transfer types to 'MULTI-MATCH'), in order to work correctly!
+All other types (e.g. 'MULTI-MSMS', 'ISO-MSMS', 'MSMS') are genuine identifications.
+See \code{vignette("PTXQC-Input_And_Output_Data", package = "PTXQC")} for all types.
 
 For each peptide sequence (and charge) in the reference Raw file, this function looks up the
 already calibrated retention time difference of the same feature in all other files. For every comparison made,

@@ -8,9 +8,11 @@
 
 **This package allows users of MaxQuant (from .txt files) and OpenMS (from mzTab files) to generate quality control reports in Html/PDF format.**
 
+Documentation website (vignettes, function reference, changelog): http://cbielow.github.io/PTXQC/
+
 ### Latest changes / ChangeLog
 
-latest Release: v1.1.6 - August 2026<br>
+latest Release: v1.2 - December 2026<br>
 latest Release on CRAN: same
   
 See [NEWS][News_File] file for a version history.
@@ -40,7 +42,7 @@ DOI: [10.1021/acs.jproteome.5b00780][JPR_paper]
     - 10 min [Installation](#installation)
   - MaxQuant locale check, i.e. dot as decimal separator (since PTXQC 1.0.10; see https://github.com/cbielow/PTXQC/pull/99 for details)
   - Html/PDF report will be generated within your MaxQuant-txt folder or next to the mzTab file
-  - writes a mockup mzQC file (https://github.com/HUPO-PSI/mzQC/) for archiving or downstream processing (actual metrics still require exporting; PR's welcome)
+  - writes an mzQC file (https://github.com/HUPO-PSI/mzQC/) for archiving or downstream processing (see the [mzQC vignette](./vignettes/PTXQC-mzQC.Rmd) for the exported metrics)
   - optional configuration file *in YAML format* for generation of shorter/customized reports
 
 ### Target audience
@@ -51,7 +53,7 @@ DOI: [10.1021/acs.jproteome.5b00780][JPR_paper]
 
 ### Documentation
 
-A short **overview video** on PTX-QC] can be found [here](https://youtu.be/sb-mydbNRS4). 
+A short **overview video** on PTX-QC can be found [here](https://youtu.be/sb-mydbNRS4). 
 If you want to jump to certain sections:
 
   - [Motivation for doing QC](https://youtu.be/sb-mydbNRS4?t=75)
@@ -59,8 +61,8 @@ If you want to jump to certain sections:
   - [Report Generation using Drag'n'Drop](https://youtu.be/sb-mydbNRS4?t=880)
   - [Inspecting and configuring a Report](https://youtu.be/sb-mydbNRS4?t=1043)
   
-We use [pgkdown](https://pkgdown.r-lib.org/) to create a HTML documentation, which includes the Vignettes, our function documentation etc.
-You can create the documentation locally: `pkgdown::build_site()` or visit the online-version on Github at [./docs/index.html](http://htmlpreview.github.io/?https://github.com/cbielow/PTXQC/blob/master/docs/index.html).
+We use [pkgdown](https://pkgdown.r-lib.org/) to create a HTML documentation, which includes the Vignettes, our function documentation etc.
+You can create the documentation locally: `pkgdown::build_site()` or visit the online version at http://cbielow.github.io/PTXQC/.
 
 If you do not know where to start, look at the package vignettes first.
 

@@ -18,5 +18,5 @@ LineEndingConversion: Posix
 BuildType: Package
 PackageUseDevtools: Yes
 PackageInstallArgs: --no-multiarch --with-keep.source
-PackageCheckArgs: manual = TRUE,   cran = TRUE,   remote = TRUE,   incoming = TRUE,
+PackageCheckArgs: --as-cran
 PackageRoxygenize: rd,collate,namespace

@@ -111,7 +111,10 @@ readMQ = function(file, filter = "", type = "pg", col_subset = NA, add_fs_col = 
        \\itemize{
          \\item \"pg\" (proteinGroups) [default], adds abundance index columns (*AbInd*, replacing 'intensity')
          \\item \"sm\" (summary), splits into three row subsets (raw.file, condition, total)
-         \\item \"ev\" (evidence), will fix empty modified.sequence cells for older MQ versions (when MBR is active)
+         \\item \"ev\" (evidence), will fix empty modified.sequence cells for older MQ versions (when MBR is active),
+                and sets the type of all Match-between-runs transfers to 'MULTI-MATCH', i.e. of every type containing 'MATCH'
+                (e.g. 'MULTI-MATCH-MSMS' in MaxQuant 2.0) and of the empty type (MaxQuant 2.8.1).
+                See vignette 'PTXQC-Input_And_Output_Data' for all types.
          \\item \"msms_scans\", will fix invalid (negative) scan event numbers
        }
        Any other value will not add/modify any columns.}
@@ -370,6 +373,21 @@ readMQ = function(file, filter = "", type = "pg", col_subset = NA, add_fs_col = 
     total = .self$mq.data
     .self$mq.data = raw.files ## temporary, until we have assigned the fc.raw.files
   } else if (type == "ev") {
+    ## Match-between-runs (MBR) transfers have type 'MULTI-MATCH'. However, MaxQuant 2.0 additionally uses 'MULTI-MATCH-MSMS'
+    ## (a transfer onto an MS1 feature whose MS/MS spectrum was not identified), and MaxQuant 2.8.1 leaves the type of transfers empty.
+    ## --> use 'MULTI-MATCH' for all of them (i.e. every type containing 'MATCH', and the empty type), since PTXQC uses it to tell
+    ##     transfers from genuine identifications (see vignette 'PTXQC-Input_And_Output_Data' for all types)
+    if ("type" %in% colnames(.self$mq.data))
+    {
+      tp = .self$mq.data$type
+      idx_tf = is.na(tp) | (tp == "") | (grepl("MATCH", tp) & tp != "MULTI-MATCH")
+      if (any(idx_tf))
+      {
+        tp_names = unique(ifelse(is.na(tp[idx_tf]) | tp[idx_tf] == "", "<empty>", tp[idx_tf]))
+        cat(paste0("Setting type 'MULTI-MATCH' for ", sum(idx_tf), " Match-between-runs transfers of type: ", paste(tp_names, collapse = ", "), "\n"))
+        .self$mq.data$type[idx_tf] = "MULTI-MATCH"
+      }
+    }
     ## check if data is missing
     if (all(c("type", "modified.sequence") %in% colnames(.self$mq.data)) &
         any("MULTI-MATCH" %in% .self$mq.data$type) &

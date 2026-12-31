@@ -15,7 +15,8 @@
 #' @field plots     List of plots (after setData() was called)
 #' @field htmlTable A table for display in the HTML report (preferred over a plot in Html mode)
 #' @field qcScores  Data.frame of scores from a qcMetric (computed within workerFcn())
-#' @field mzQC      An named list of mzQC MzQCqualityMetric's (named by their fc.raw.file for runQuality or concatenated fc.raw.files for setQualities (e.g. "file 1;file4")) (valid after setData() was called)
+#' @field mzQC      An named list of mzQC MzQCqualityMetric's (named by their fc.raw.file for runQuality or concatenated fc.raw.files for setQualities (e.g. "file 1;file4")) (valid after setData() was called).
+#'                  Names can occur multiple times, if a metric reports more than one CV term per Raw file (see toMzQCList()).
 #' @field qcCat     QC category (LC, MS, or prep)
 #' @field qcName    Name of the qcScore in the heatmap
 #' @field orderNr   Column index during heatmap generation and for the general order of plots

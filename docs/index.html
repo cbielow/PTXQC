@@ -33,7 +33,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="index.html">PTXQC</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.1.6</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.2</span>
       </span>
     </div>
 
@@ -67,6 +67,9 @@
     <li>
       <a href="articles/PTXQC-ListOfMetrics.html">List of Metrics</a>
     </li>
+    <li>
+      <a href="articles/PTXQC-mzQC.html">mzQC Export of Metrics</a>
+    </li>
   </ul>
 </li>
       </ul>
@@ -89,15 +92,16 @@
 
       </header><div class="row">
   <div class="contents col-md-9">
-<div class="section level2">
-<h2 id="ptxqc">PTXQC<a class="anchor" aria-label="anchor" href="#ptxqc"></a>
-</h2>
-<p><a href="https://opensource.org/license/bsd-3-clause" class="external-link"><img src="https://img.shields.io/badge/license-BSD%203--Clause-blue.svg?style=flat-square" alt="License (3-Clause BSD)"></a> <a href="https://openhub.net/p/PTXQC" class="external-link"><img src="https://openhub.net/p/PTXQC/widgets/project_thin_badge.gif" alt="Project Stats"></a></p>
+
+<div align="center">
+<p><img src="inst/web/ptxqc-web-logo-horizontal.svg" alt="PTXQC logo" width="400"></p>
+</div>
+
 <p><strong>This package allows users of MaxQuant (from .txt files) and OpenMS (from mzTab files) to generate quality control reports in Html/PDF format.</strong></p>
 <div class="section level3">
 <h3 id="latest-changes--changelog">Latest changes / ChangeLog<a class="anchor" aria-label="anchor" href="#latest-changes--changelog"></a>
 </h3>
-<p>latest Release: v1.1.6 - August 2026<br> latest Release on CRAN: same</p>
+<p>latest Release: v1.2 - December 2026<br> latest Release on CRAN: same</p>
 <p>See <a href="https://github.com/cbielow/PTXQC/blob/master/NEWS" class="external-link">NEWS</a> file for a version history.</p>
 </div>
 <div class="section level3">
@@ -136,7 +140,7 @@
 </li>
 <li>MaxQuant locale check, i.e. dot as decimal separator (since PTXQC 1.0.10; see <a href="https://github.com/cbielow/PTXQC/pull/99" class="external-link uri">https://github.com/cbielow/PTXQC/pull/99</a> for details)</li>
 <li>Html/PDF report will be generated within your MaxQuant-txt folder or next to the mzTab file</li>
-<li>writes a mockup mzQC file (<a href="https://github.com/HUPO-PSI/mzQC/" class="external-link uri">https://github.com/HUPO-PSI/mzQC/</a>) for archiving or downstream processing (actual metrics still require exporting; PR’s welcome)</li>
+<li>writes an mzQC file (<a href="https://github.com/HUPO-PSI/mzQC/" class="external-link uri">https://github.com/HUPO-PSI/mzQC/</a>) for archiving or downstream processing (see the <a href="./vignettes/PTXQC-mzQC.Rmd">mzQC vignette</a> for the exported metrics)</li>
 <li>optional configuration file <em>in YAML format</em> for generation of shorter/customized reports</li>
 </ul>
 </div>
@@ -234,7 +238,7 @@
 <p>The input data used in the original publication is available in the <a href="https://github.com/cbielow/PTXQC/tree/master/inst/examples" class="external-link">‘inst/examples’ subfolder</a>.</p>
 <p>We recommend to use the most recent PTXQC for the best user experience.</p>
 </div>
-</div>
+
   </div>
 
   <div class="col-md-3 hidden-xs hidden-sm" id="pkgdown-sidebar">
@@ -279,7 +283,13 @@
 </ul>
 </div>
 
-
+<div class="dev-status">
+<h2 data-toc-skip>Dev status</h2>
+<ul class="list-unstyled">
+<li><a href="https://opensource.org/license/bsd-3-clause" class="external-link"><img src="https://img.shields.io/badge/license-BSD%203--Clause-blue.svg?style=flat-square" alt="License (3-Clause BSD)"></a></li>
+<li><a href="https://openhub.net/p/PTXQC" class="external-link"><img src="https://openhub.net/p/PTXQC/widgets/project_thin_badge.gif" alt="Project Stats"></a></li>
+</ul>
+</div>
 
   </div>
 </div>

@@ -3,7 +3,7 @@ title: "Input/Output data for PTXQC"
 author: "Chris Bielow <chris.bielow@fu-berlin.de>"
 date: '`r Sys.Date()`'
 output:
-  html_document: default
+  rmarkdown::html_vignette: default
   pdf_document: null
 vignette: >
   %\VignetteIndexEntry{Input/Output data for PTXQC}
@@ -44,6 +44,35 @@ vignette("PTXQC-CustomizeReport", package = "PTXQC")
 ```
 for details. Alternatively (for .txt input), you can rename any .txt file you want PTXQC to ignore.
 
+### Evidence types (MaxQuant evidence.txt)
+
+Each row of MaxQuant's evidence.txt has a `Type`, which tells how the peptide feature was identified.
+PTXQC uses it to tell genuine identifications (by an MS/MS spectrum in this Raw file) from Match-between-runs (MBR) transfers:
+
+- **Transfers:** every type containing 'MATCH', and the empty type. When reading evidence.txt, PTXQC renames all of them to `MULTI-MATCH`.
+- **Genuine identifications:** all other types.
+
+Most metrics based on evidence.txt use genuine identifications only. Transfers are used by the MBR metrics (which compare them to the genuine
+identifications), and shown separately in the peptide and protein counts.
+
+| Type | MaxQuant versions | Meaning | PTXQC uses it as |
+|---|---|---|---|
+| `MSMS` | all | MS/MS identification without an assigned MS1 isotope pattern; it has no intensity, and its retention length is a placeholder (1 min) | genuine (used by all metrics except RT Peak Width) |
+| `ISO-MSMS` | 1.0 -- 2.0 | MS1 isotope cluster identified by MS/MS; mostly found in SILAC data, if no labeling partner was found | genuine |
+| `MULTI-MSMS` | 1.2 -- 2.8 | MS1 labeling cluster identified by MS/MS; label-free data uses this type (timsTOF data: `TIMS-MULTI-MSMS`) | genuine |
+| `MULTI-SECPEP` | 1.2 -- 2.8 | MS1 labeling cluster identified by MS/MS as second peptide (i.e. from a co-fragmented precursor) | genuine |
+| `SILAC-MSMS` | 1.0 | not documented; probably a SILAC labeling cluster identified by MS/MS (the predecessor of `MULTI-MSMS`) | genuine |
+| `TIMS-MULTI-MSMS` | 1.6 (timsTOF) | not documented; a peptide identified by MS/MS in timsTOF data (used instead of `MULTI-MSMS`) | genuine |
+| `MULTI-MATCH` | 1.2 -- 2.0 | MS1 labeling cluster identified by matching between runs | transfer |
+| `MULTI-MATCH-MSMS` | 2.0 | not documented; a transfer onto an MS1 feature which was fragmented, but whose MS/MS spectrum was not identified | transfer |
+| (empty) | 2.8 | not documented; a transfer | transfer |
+
+The MaxQuant versions are those in which PTXQC's test data contains the type; other versions may use them as well.
+MaxQuant's documentation of the output tables describes only `MSMS`, `ISO-MSMS`, `MULTI-MSMS`, `MULTI-SECPEP` and `MULTI-MATCH`
+(and notes that for label-free data there is no difference between 'MULTI' and 'ISO'). The meaning of the other types was inferred from the data.
+
+For mzTab input, PTXQC sets the type of identified PSMs to `MULTI-MSMS`, and of transferred features to `MULTI-MATCH`.
+
 ## Output
 
 By default, PTXQC will generate a report in both **Html** and **PDF** format.
@@ -55,7 +84,8 @@ Further output files (with the same prefix name as the Html/PDF report), include
   - `report_vXXX_heatmap.txt` (values of the overview heatmap)
   - `report_vXXX_filename_sort.txt` (customize the order and naming of Raw files in the report)
   - `report_v0XXX.yaml` (the configuration file)
-  
+  - `report_vXXX.mzQC` (metrics in mzQC format; see `vignette("PTXQC-mzQC", package = "PTXQC")`)
+
 The YAML configuration file is created the first time you run PTXQC on a txt-folder or mzTab file. Customize it as you see fit.
 
 Read more about `report_vXXX_filename_sort.txt` and `report_vXXX.yaml` in the [PTX-CustomizeReport][Ref_VignCust] vignette.

@@ -291,8 +291,12 @@ createReport = function(txt_folder = NULL,
     ## some clustering (its based on intensity / lfq.intensity columns..)
     ## todo: maybe add ratios -- requires loading from txt though..
     MAP_pg_groups_ALL = rbind(MAP_pg_groups, MAP_pg_groups_LFQ, MAP_pg_groups_ITRAQ)
+    ## link PG columns to Raw files (via experimental design), if they correspond 1:1 (required for mzQC)
+    MAP_pg_raw = mapPGColumnsToRawFiles(colnames(df_pg), d_smy)
 
-    lst_qcMetrics[["qcMetric_PG_PCA"]]$setData(df_pg, clusterCols, MAP_pg_groups_ALL)
+    lst_qcMetrics[["qcMetric_PG_PCA"]]$setData(df_pg, clusterCols, MAP_pg_groups_ALL,
+                                               raw_file_mapping = eval(expr_fn_map)$raw_file_mapping,
+                                               MAP_pg_raw = MAP_pg_raw)
 
 
     ##################################
@@ -340,11 +344,13 @@ createReport = function(txt_folder = NULL,
                                      numeric = "Mass\\.Error",
                                      numeric = "^uncalibrated...calibrated." ,
                                      numeric = "^m.z$",
+                                     numeric = "^max.intensity.m.z.0$", ## to repair wrong mass errors (see fixCalibration()); not available before MaxQuant 1.3
                                      numeric = "^score$",
                                      numeric = "^fraction$",  ## only available when fractions were given
                                      "Raw.file",
                                      "^Protein.Group.IDs$",
                                      "Contaminant",
+                                     "^reverse$", ## required to remove decoys (filter = "R")
                                      "^modifications$",
                                      numeric = "^Charge$",
                                      "modified.sequence",
@@ -355,7 +361,9 @@ createReport = function(txt_folder = NULL,
                                      numeric = "Missed\\.cleavages",
                                      "^sequence$"))
     ## contains NA if 'genuine' ID
-    ## ms.ms.count is always 0 when mtd has a number; 'type' is always "MULTI-MATCH" and ms.ms.ids is empty!
+    ## ms.ms.count is always 0 when mtd has a number; 'type' is always "MULTI-MATCH" (see readMQ(), which maps every type
+    ## containing 'MATCH', e.g. 'MULTI-MATCH-MSMS' (MaxQuant 2.0), and empty types (MaxQuant 2.8.1) to "MULTI-MATCH") and ms.ms.ids is empty!
+    ## All other types are genuine identifications (see vignette 'PTXQC-Input_And_Output_Data').
     #dsub = d_evd[,c("ms.ms.count", "match.time.difference")]
     #head(dsub[is.na(dsub[,2]),])
     #sum(0==(dsub[,1]) & is.na(dsub[,2]))
@@ -438,6 +446,7 @@ createReport = function(txt_folder = NULL,
         ###     MBR: ID transfer
         ###
         #debug (restore data): lst_qcMetrics[["qcMetric_EVD_RTPeakWidth"]]$setData(df_evd)
+        ## median peak width per Raw file (RT Peak Width ignores type 'MSMS', whose retention length is a placeholder)
         avg_peak_width = lst_qcMetrics[["qcMetric_EVD_RTPeakWidth"]]$outData[["avg_peak_width"]]
         if (is.null(avg_peak_width)) {
           warning("RT peak width module did not run, but is required for MBR metrics. Enable it and try again or switch off MBR metrics!")
@@ -476,17 +485,13 @@ createReport = function(txt_folder = NULL,
     ##
     ## barplots of mass error
     ##
-    ## MQ seems to mess up mass recal on some (iTRAQ/TMT) samples, by reporting ppm errors which include modifications
-    ## , thus one sees >1e5 ppm, e.g. 144.10 Da
-    ##  this affects both 'uncalibrated.mass.error..ppm.'   and
-    ##                    'mass.error..ppm.'
-    ## HOWEVER, 'uncalibrated...calibrated.m.z..ppm.' seems unaffected, but is not available in all MQ versions :(
-    ##    also, 'mass' and 'm/z' columns seem unaffected.
-    ## We cannot always reconstruct mass_error[ppm] from 'm/z' and mass columns
-    ## since 'm/z' is just too close to the theoretical value or islacking precision of the stored numbers.
+    ## MQ sometimes omits the mass of labels (e.g. iTRAQ/TMT, or SILAC) from the theoretical m/z (and 'mass'), while the observed m/z includes it,
+    ## thus one sees >1e3 ppm (SILAC) or >1e5 ppm (iTRAQ/TMT) in both 'uncalibrated.mass.error..ppm.' and 'mass.error..ppm.'.
+    ## 'uncalibrated...calibrated.m.z..ppm.' is unaffected.
+    ## fixCalibration() repairs these PSMs using the observed m/z ('max.intensity.m.z.0') and the label masses.
     ##
-    ## The MQ list reports one case with high ppm error (8000), where the KR.count was at fault. We cannot
-    ## reconstruct this.
+    ## The MQ list reports one case with high ppm error (8000), where the KR.count was at fault, i.e. SILAC labels were missing
+    ## (also repaired by fixCalibration()).
     ##
     ## Also, MaxQuant will not report uncalibrated mass errors if the data are too sparse for a given Raw file.
     ## Then, 'uncalibrated.mass.error..ppm.' will be 'NaN' throughout -- but weirdly, calibrated masses will be reported.

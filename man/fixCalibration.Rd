@@ -2,8 +2,7 @@
 % Please edit documentation in R/fcn_MQ.R
 \name{fixCalibration}
 \alias{fixCalibration}
-\title{Detect (and fix) MaxQuant mass recalibration columns, since they
-sometimes report wrong values.}
+\title{Detect (and fix) wrong mass errors reported by MaxQuant, and detect Raw files which are out of calibration.}
 \usage{
 fixCalibration(
   df_evd,
@@ -13,7 +12,9 @@ fixCalibration(
 )
 }
 \arguments{
-\item{df_evd}{Evidence data.frame with columns ()}
+\item{df_evd}{Data.frame of evidence.txt (one row per PSM) with columns 'fc.raw.file', 'mass.error..ppm.', 'uncalibrated.mass.error..ppm.',
+and (for detecting affected PSMs by their missing mass, and repairing them, see \code{repairMassErrors()})
+'m.z', 'charge', 'max.intensity.m.z.0' and 'uncalibrated...calibrated.m.z..ppm.'}
 
 \item{df_idrate}{Data.frame from summary.txt, giving ID rates for each raw file (cols: "ms.ms.identified....", "fc.raw.file"). Can also be NULL.}
 
@@ -22,10 +23,16 @@ fixCalibration(
 \item{low_id_rate}{Minimum ID rate in Percent before a Raw file is considered 'failed'}
 }
 \value{
-list of data (stats, affected_raw_files, df_evd, recal_message, recal_message_post)
+list of data (stats, affected_raw_files (i.e. most mass errors are wrong and could not be repaired), df_evd, recal_message, recal_message_post)
 }
 \description{
-Returns a list of items for both diagnostics and possibly a fixed evidence data.frame.
+MaxQuant sometimes omits label masses (e.g. TMT, iTRAQ or SILAC) from the theoretical m/z of PSMs, and reports mass errors of
+about 1e3 to 1e5 ppm. A PSM is considered affected if its (calibrated or uncalibrated) mass error is larger than 1000 ppm, or corresponds
+to more than 3 Da (since small labels, e.g. SILAC Lys4 with 4.025 Da, give less than 1000 ppm on peptides larger than 4025 Da).
+Affected PSMs are repaired (see \code{repairMassErrors()}), or set to NA if that fails.
+}
+\details{
+Returns a list of items for both diagnostics and a fixed evidence data.frame.
 Also two strings with messages are returned, which can serve as user message for
 pre and post calibration status.
 }

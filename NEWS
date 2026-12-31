@@ -14,6 +14,30 @@ Glossary:
 #########   CHANGELOG  ##########
 #################################
 
+[CRAN] v1.2 -- 2026/12/29
+
+A rather large change, mostly adding more mzQC metrics and fixing bugs related to QC of Match-between-runs.
+
+  - mzQC: export many more metrics (as runQualities and setQualities) using QC terms of the PSI-MS CV, including their units.
+          See the new vignette 'mzQC Export of Metrics' (vignette("PTXQC-mzQC", package = "PTXQC")) for the full list.
+  - MS Cal-Pre/Cal-Post: repair mass errors of PSMs where MaxQuant omitted the label masses (e.g. TMT, iTRAQ or SILAC) from the theoretical m/z
+          (reported as ~1e3 to 1e5 ppm), using the observed m/z of the most intense isotope peak. Previously, only MaxQuant's calibration shift was used,
+          which underestimated the spread, and SILAC PSMs with less than 1000 ppm were not detected.
+  - fix: decoys (reverse hits) in evidence.txt were not removed, i.e. they were included in all metrics based on evidence.txt (and in Missed Cleavages based on msms.txt)
+  - fix: Match-between-runs transfers of type 'MULTI-MATCH-MSMS' (MaxQuant 2.0) and with empty type (MaxQuant 2.8.1) were treated as genuine identifications.
+          Now, every type containing 'MATCH' (and the empty type) is a transfer.
+  - fix: MBR Align, MBR ID-Transfer and MBR auxiliary only used genuine identifications of type 'MULTI-MSMS', and ignored all others
+          (e.g. 'ISO-MSMS' in SILAC data, 'MSMS', 'MULTI-SECPEP', 'TIMS-MULTI-MSMS' in timsTOF data);
+          Now, they use all genuine identifications, like the other metrics (except RT Peak Width, see below).
+          Especially SILAC and other MS1 labelling data may show vastly different MBR metrics.
+  - fix: RT Peak Width used all genuine identifications, including type 'MSMS' (MS/MS identifications without an MS1 isotope pattern),
+          for which MaxQuant reports a placeholder retention length (1 min). Now, RT Peak Width ignores type 'MSMS' (as the only metric).
+          This also changes MBR ID-Transfer, which uses the median peak width per Raw file as its 'in-group' tolerance.
+  - MBR Align (fractions only): each Raw file is compared to up to three reference Raw files (the first Raw file of its own and of both neighbouring fractions).
+          The plot now shows which reference each peptide was compared to by the shade of green/red (light/medium/dark: previous/same/next fraction),
+          and names the references in the caption.
+  - the vignette 'Input/Output data for PTXQC' (vignette("PTXQC-Input_And_Output_Data", package = "PTXQC")) now lists all evidence types and how PTXQC uses them
+
 [CRAN] v1.1.6 -- 2026/08/20
   - fix crash with MaxQuant 2.8.1 in evidence.txt (issue #147)
 

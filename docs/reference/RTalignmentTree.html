@@ -19,7 +19,7 @@ to avoid ID-transfer between these clusters (use the MBR-Align and MBR-ID-Transf
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">PTXQC</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.1.6</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.2</span>
       </span>
     </div>
 
@@ -50,6 +50,9 @@ to avoid ID-transfer between these clusters (use the MBR-Align and MBR-ID-Transf
     </li>
     <li>
       <a href="../articles/PTXQC-ListOfMetrics.html">List of Metrics</a>
+    </li>
+    <li>
+      <a href="../articles/PTXQC-mzQC.html">mzQC Export of Metrics</a>
     </li>
   </ul></li>
       </ul><ul class="nav navbar-nav navbar-right"><li>
@@ -87,7 +90,9 @@ to avoid ID-transfer between these clusters (use the MBR-Align and MBR-ID-Transf
 
 
 <dl><dt id="arg-df-evd">df_evd<a class="anchor" aria-label="anchor" href="#arg-df-evd"></a></dt>
-<dd><p>Evidence table containing calibrated retention times and sequence information.</p></dd>
+<dd><p>Evidence table containing calibrated retention times and sequence information; genuine identifications only,
+i.e. no Match-between-runs transfers (type 'MULTI-MATCH').
+See <code><a href="../articles/PTXQC-Input_And_Output_Data.html">vignette("PTXQC-Input_And_Output_Data", package = "PTXQC")</a></code> for all types.</p></dd>
 
 
 <dt id="arg-col-fraction">col_fraction<a class="anchor" aria-label="anchor" href="#arg-col-fraction"></a></dt>
@@ -96,7 +101,7 @@ to avoid ID-transfer between these clusters (use the MBR-Align and MBR-ID-Transf
 </dl></div>
     <div id="value">
     <h2>Value</h2>
-    <p>ggplot object containing the correlation tree</p>
+    <p>ggplot object containing the correlation tree, or NULL if there are fewer than two Raw files</p>
     </div>
     <div id="details">
     <h2>Details</h2>

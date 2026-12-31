@@ -18,10 +18,10 @@ A markdown header is basically YAML, mixable with LaTex and might look like this
 
 ---
 title: "Basic R-Usage Guide for PTXQC"
-author: "Chris Bielow <chris.bielow@mdc-berlin.de>"
+author: "Chris Bielow <chris.bielow@fu-berlin.de>"
 date: '`r Sys.Date()`'
 output:
-  html_document: default
+  rmarkdown::html_vignette: default
   pdf_document: null
 vignette: >
   %\VignetteIndexEntry{Basic R-Usage Guide for PTXQC}

@@ -1,0 +1,147 @@
+---
+title: "mzQC Export of Metrics"
+author: "Chris Bielow <chris.bielow@fu-berlin.de>"
+date: '`r Sys.Date()`'
+output:
+  rmarkdown::html_vignette: default
+  pdf_document: null
+vignette: >
+  %\VignetteIndexEntry{mzQC Export of Metrics}
+  %\VignetteEngine{knitr::rmarkdown}
+  \usepackage[utf8]{inputenc}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+```
+
+# mzQC Export of Metrics
+
+Next to the HTML/PDF report, PTXQC writes an [mzQC] file, using the same file name as the report, but with the suffix `.mzQC`.
+mzQC is the HUPO-PSI standard format for quality control metrics.
+Every metric in the file is identified by a term of the [PSI-MS CV] (most QC terms have accessions `MS:4000xxx`),
+so other tools can read and compare the values without knowing PTXQC, e.g. [rmzqc] (R) or [pymzqc] (Python).
+
+The mzQC file contains the values that the report's metrics are based on (e.g. the number of MS/MS spectra), not the heatmap scores.
+A metric of the report is exported only if the PSI-MS CV has a suitable term for it.
+
+
+## Structure of the file
+
+  - **runQuality**: one per Raw file. It holds all metrics that can be computed from this Raw file alone.
+    Its `label` is the Raw file name, and its `inputFiles` entry has the full path of the Raw file as given in `mqpar.xml`.
+    If `mqpar.xml` is missing, PTXQC uses placeholder paths and warns about it.
+  - **setQuality**: metrics which require several Raw files at once (currently only the PCA of protein intensities).
+    Its `label` joins the names of all Raw files involved with ';'.
+  - **Values** are a single number, an n-tuple (e.g. quartiles), or a table.
+    The columns of a table are named by CV accessions, e.g. `MS:1000041` (charge state) and `UO:0000191` (fraction).
+  - **Units**: each metric carries the unit which the PSI-MS CV defines for its term, using the Unit Ontology (UO).
+    Tables have no unit of their own; their columns are unit terms (e.g. `UO:0000010`, second) or CV terms.
+  - **controlledVocabularies** lists the PSI-MS CV (the version used when writing the file, see [Missing metrics](#missing)) and the Unit Ontology.
+
+
+## Exported metrics
+
+The column 'PTXQC metric' names the metric of the report which the value is computed from.
+See `vignette("PTXQC-ListOfMetrics", package = "PTXQC")` for a description of these metrics.
+Decoys (reverse hits) are excluded from all metrics based on identifications.
+
+### runQualities (one set per Raw file)
+
+| CV term    | Name                                                                    | Unit              | Value                                                                    | PTXQC metric            | Details |
+|------------|-------------------------------------------------------------------------|-------------------|--------------------------------------------------------------------------|-------------------------|---------|
+| MS:1002406 | count of identified clusters                                            | --                | number                                                                   | EVD: Protein Count      | protein groups identified by MS/MS in this Raw file; protein groups only found via Match-Between-Runs (MBR) are not counted |
+| MS:1003250 | count of identified peptidoforms                                        | count unit        | number                                                                   | EVD: Peptide Count      | peptides identified by MS/MS in this Raw file; peptides only found via MBR are not counted |
+| MS:4000103 | number of identified quantification data points                         | count unit        | number                                                                   | EVD: Charge             | entries in evidence.txt identified by MS/MS (i.e. without MBR transfers) |
+| MS:4000208 | identified quantification data points charges fractions                | --                | table: charge state (MS:1000041), fraction (UO:0000191)                  | EVD: Charge             | same evidence as MS:4000103 |
+| MS:4000153 | interquartile RT period for identified quantification data points       | second            | number                                                                   | EVD: ID rate over RT    | retention time between the 1st and 3rd quartile of the evidence used for MS:4000103 |
+| MS:4000154 | rate of the interquartile RT period for identified quantification data points | hertz       | number                                                                   | EVD: ID rate over RT    | number of these evidence entries within this period, divided by its length |
+| MS:4000178 | precursor ppm deviation mean                                            | parts per million | number                                                                   | EVD: MS Cal-Pre         | uncalibrated precursor mass error; PSMs where MaxQuant omitted label masses (e.g. TMT or SILAC) from the theoretical m/z are repaired; Raw files where most PSMs cannot be repaired are left out |
+| MS:4000179 | precursor ppm deviation sigma                                           | parts per million | number                                                                   | EVD: MS Cal-Pre         | as above |
+| MS:4000206 | precursor ppm deviation distribution                                    | parts per million | 3-tuple: 1st quartile, median, 3rd quartile                              | EVD: MS Cal-Pre         | as above |
+| MS:4000177 | contaminant protein abundance fraction                                  | fraction          | number                                                                   | EVD: Contaminants       | summed intensity of all contaminant evidence, divided by the summed intensity of all evidence; only if contaminants were found |
+| MS:4000026 | fragment ppm deviation median                                           | parts per million | number                                                                   | MSMS: MS^2 Cal          | fragment mass errors of all target PSMs; only for mass analyzers with errors in ppm (e.g. FTMS), not for ion traps (ITMS, errors in Da) |
+| MS:4000027 | fragment ppm deviation mean                                             | parts per million | number                                                                   | MSMS: MS^2 Cal          | as above |
+| MS:4000028 | fragment ppm deviation sigma                                            | parts per million | number                                                                   | MSMS: MS^2 Cal          | as above |
+| MS:4000215 | missed cleavages fractions                                              | --                | table: number of missed cleavages (MS:1003044), fraction (UO:0000191)    | MSMS: Missed Cleavages  | fraction of PSMs for each number of missed cleavages (0 up to the maximum allowed in the search) |
+| MS:4000136 | MS2 ion collection time quantiles                                       | millisecond       | 3-tuple: 1st quartile, median, 3rd quartile                              | MS^2 Scans: Ion Inj Time | all MS/MS scans in msmsScans.txt |
+| MS:4000137 | MS2 ion collection time mean                                            | millisecond       | number                                                                   | MS^2 Scans: Ion Inj Time | as above |
+| MS:4000138 | MS2 ion collection time sigma                                           | millisecond       | number                                                                   | MS^2 Scans: Ion Inj Time | as above |
+| MS:4000060 | number of MS2 spectra                                                   | count unit        | number                                                                   | MS^2 Scans: TopN high   | all MS/MS scans in msmsScans.txt |
+| MS:4000211 | MS1 total ion current                                                   | --                | table: retention time (UO:0000010, in seconds), total ion current (MS:1000285) | SM: TIC           | only for mzTab files from OpenMS |
+
+### setQualities (one set for several Raw files)
+
+| CV term    | Name                                                                     | Unit | Value                                                                                       | PTXQC metric            | Details |
+|------------|--------------------------------------------------------------------------|------|---------------------------------------------------------------------------------------------|-------------------------|---------|
+| MS:4000090 | principal component analysis of MaxQuant's protein group raw intensities | --   | table: mzQC input reference (MS:4000086), first to fifth principal component (MS:4000081 to MS:4000085) | PG: Principal Component | contaminants are excluded; only exported if each experiment of the experimental design is exactly one Raw file (i.e. no fractions) and no SILAC channels are used; requires MaxQuant 1.5 or later, since older versions do not report the experiment of each Raw file in summary.txt |
+| MS:4000091 | principal component analysis of MaxQuant's protein group lfq intensities | --   | as above                                                                                    | PG: Principal Component | as above, using LFQ intensities |
+
+The column 'mzQC input reference' contains the names of the `inputFiles` (i.e. the Raw files) which the rows of the table belong to.
+Since n Raw files have at most n-1 informative principal components, fewer than five components are reported for less than six Raw files.
+
+
+## Missing metrics <a name="missing"/>
+
+A metric from the tables above can be missing from an mzQC file, because
+
+  - its input file is missing (e.g. no msmsScans.txt), or the metric was disabled in the YAML configuration file,
+  - the conditions in the 'Details' column are not met (e.g. no fragment ppm deviation for ion trap data),
+  - the PSI-MS CV in use does not know the term yet.
+    PTXQC uses [rmzqc], which downloads the latest PSI-MS CV when writing the file.
+    Without internet access, rmzqc uses the copy of the CV it ships with, which can lack newer terms
+    (e.g. rmzqc 0.7.0 lacks MS:4000206, MS:4000208, MS:4000211 and MS:4000215).
+    PTXQC skips these terms with a warning.
+
+All other metrics of the report are not exported, since the PSI-MS CV has no suitable term for them yet
+(e.g. Match-Between-Runs, missing values, or the TopN metrics over retention time).
+
+
+## Reading an mzQC file in R
+
+The mzQC file is a JSON file, which can be read with [rmzqc].
+PTXQC comes with an example file, created from the MaxQuant output of two Raw files of an E. coli SILAC sample, measured with ion trap MS/MS.
+Thus, it contains neither the fragment ppm deviation (ion trap) nor the PCA (SILAC).
+
+```{r read}
+mzqc_file = system.file("examples", "report_ecoli_small.mzQC", package = "PTXQC")
+mzqc = rmzqc::readMZQC(mzqc_file)
+
+## one runQuality per Raw file
+sapply(mzqc$runQualities, function(run) run$metadata$label)
+```
+
+All metrics of the first Raw file:
+
+```{r metrics}
+formatValue = function(value)
+{
+  if (is.list(value) && !is.null(names(value))) return(paste0("table: ", paste(names(value), collapse = ", ")))
+  value = signif(unlist(value), 4)
+  if (length(value) > 1) return(paste0("(", paste(value, collapse = ", "), ")"))
+  return(as.character(value))
+}
+
+run = mzqc$runQualities[[1]]
+df_metrics = data.frame(
+  accession = sapply(run$qualityMetrics, function(m) m$accession),
+  name = sapply(run$qualityMetrics, function(m) m$name),
+  value = sapply(run$qualityMetrics, function(m) formatValue(m$value)),
+  unit = sapply(run$qualityMetrics, function(m) if (length(m$unit) > 0) m$unit[[1]]$name else ""))
+knitr::kable(df_metrics)
+```
+
+A single metric for all Raw files, here the number of MS2 spectra (MS:4000060):
+
+```{r single}
+sapply(mzqc$runQualities, function(run) {
+  m = Filter(function(m) m$accession == "MS:4000060", run$qualityMetrics)
+  return(if (length(m) == 0) NA else m[[1]]$value)
+})
+```
+
+
+[mzQC]: https://github.com/HUPO-PSI/mzQC
+[PSI-MS CV]: https://github.com/HUPO-PSI/psi-ms-CV
+[rmzqc]: https://CRAN.R-project.org/package=rmzqc
+[pymzqc]: https://github.com/MS-Quality-hub/pymzqc

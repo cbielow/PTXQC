@@ -108,8 +108,17 @@ Heatmap score [SM: TIC]: reaches 1 (=100%%) if the TIC is uniform (i.e. a flat l
       ## QC measure for smoothness of TopN over RT
       qc_TIC = plyr::ddply(df_long, "fc.raw.file", function(x) data.frame(val = qualUniform(x$intensity)))
       colnames(qc_TIC)[colnames(qc_TIC) == "val"] = .self$qcName
-      
-      return(list(plots = lpl, qcScores = qc_TIC))
+
+      ## mzQC: the original MS1 TIC (RT in seconds; as computed by OpenMS' QualityControl)
+      tic_tables = lapply(d_smy$TIC, function(tic) {
+        n = length(tic)
+        if (n < 2) return(NULL)
+        list("UO:0000010" = tic[seq(1, n, 2)], ## retention time [s]
+             "MS:1000285" = tic[seq(2, n, 2)]) ## total ion current
+      })
+      mzqc = toMzQCList("MS:4000211", d_smy$fc.raw.file, tic_tables) # MS1 total ion current
+
+      return(list(plots = lpl, qcScores = qc_TIC, mzQC = mzqc))
     }, 
     qcCat = "LC", 
     qcName = "SM:~TIC", 

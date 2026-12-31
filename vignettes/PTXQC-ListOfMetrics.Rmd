@@ -3,7 +3,7 @@ title: "List of Metrics"
 author: "Chris Bielow <chris.bielow@fu-berlin.de>"
 date: '`r Sys.Date()`'
 output:
-  html_document:
+  rmarkdown::html_vignette:
     mathjax: null
     number_sections: yes
     toc: no
@@ -83,6 +83,8 @@ Metric names are prefixed by the data-source, e.g. "EVD: Charge" displays and sc
  
 
 Some metrics are incompletely named here, since they might contain (hithero unknown) thresholds, which are taken from mqpar.xml (when available) or defaulted in real reports.
+
+Which of these metrics are also written to the mzQC file is described in `vignette("PTXQC-mzQC", package = "PTXQC")`.
 
 # Metrics <a name="Metrics"/>
 ```{r metrics, echo=FALSE, results="asis"}
